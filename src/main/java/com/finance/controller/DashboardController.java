@@ -392,7 +392,10 @@ public class DashboardController {
         Button noBtn = new Button("Skip & Logout");
         noBtn.getStyleClass().add("btn-secondary");
         yesBtn.setOnAction(e -> {
-            if (autoBackupService.hasDriveConnection()) showBackingUp(dialog, content);
+            if (googleDriveService.isConnected()) showBackingUp(dialog, content);
+            // token saved on disk but not connected in this session: connect now (no browser if the token is valid),
+            // then showConnected asks for confirmation with the Google account email
+            else if (autoBackupService.hasDriveConnection()) showConnecting(dialog, content);
             else showNeedsConnect(dialog, content);
         });
         noBtn.setOnAction(e -> closeDialogThenLogout(dialog));
@@ -439,7 +442,11 @@ public class DashboardController {
         statusLabel.setWrapText(true);
         Button cancelBtn = new Button("Cancel");
         cancelBtn.getStyleClass().addAll("btn-secondary", "btn-reset");
-        showStep(dialog, content, new HBox(12, new ProgressIndicator(), statusLabel), cancelBtn);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
+        HBox row = new HBox(12, new ProgressIndicator(), statusLabel, spacer, cancelBtn);
+        row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        showStep(dialog, content, row);
 
         Timeline countdown = new Timeline(new KeyFrame(Duration.seconds(1), e -> {
             int left = remaining.decrementAndGet();
@@ -497,7 +504,11 @@ public class DashboardController {
         Label statusLabel = new Label("Backing up your data...");
         Button cancelBtn = new Button("Cancel");
         cancelBtn.getStyleClass().addAll("btn-secondary", "btn-reset");
-        showStep(dialog, content, new HBox(12, new ProgressIndicator(), statusLabel), cancelBtn);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
+        HBox row = new HBox(12, new ProgressIndicator(), statusLabel, spacer, cancelBtn);
+        row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        showStep(dialog, content, row);
 
         Task<Void> backupTask = new Task<>() {
             @Override
