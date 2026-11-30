@@ -77,8 +77,13 @@
         </VBox>
 
         <VBox styleClass="dash-summary-card" spacing="2" minWidth="0" GridPane.columnIndex="3" GridPane.rowIndex="0">
-            <PieChart fx:id="dashExpensePieChart" minWidth="0" minHeight="95" prefHeight="95"
-                      labelsVisible="true" legendVisible="false"/>
+            <HBox alignment="CENTER_LEFT" spacing="6" VBox.vgrow="ALWAYS">
+                <!-- names on the left (filled by DashboardHomeController), pie at the far right -->
+                <VBox fx:id="dashPieLegend" styleClass="dash-pie-legend" spacing="3" alignment="CENTER_LEFT"
+                      minWidth="0" HBox.hgrow="ALWAYS"/>
+                <PieChart fx:id="dashExpensePieChart" styleClass="dash-pie" minWidth="110" prefWidth="110" maxWidth="110"
+                          minHeight="95" prefHeight="95" labelsVisible="false" legendVisible="false"/>
+            </HBox>
         </VBox>
     </GridPane>
 
