@@ -67,7 +67,6 @@
     -c-chart-grid: #E4ECE9;
     -c-chart-text: #555555;
 }
-}
 
 /* loan reminder toast; colours come from the -c-warn-* variables so dark themes get a dark amber box */
 .dash-loan-toast {
@@ -1029,3 +1028,7 @@
 .table-view .table-row-cell.tx-day-row .table-cell { -fx-font-weight: bold; -fx-text-fill: #14463a; }
 .table-view .table-row-cell.tx-day-row .table-cell.amount-pos { -fx-text-fill: #1b6e3e; }
 .table-view .table-row-cell.tx-day-row .table-cell.amount-neg { -fx-text-fill: #b03a2e; }
+
+/* Dashboard expense pie: category names in a list at the left, the pie at the far right */
+.dash-pie-legend-item { -fx-font-size: 11px; -fx-text-fill: -c-chart-text; -fx-text-overrun: ellipsis; }
+.dash-pie-dot { -fx-min-width: 10; -fx-pref-width: 10; -fx-max-width: 10; -fx-min-height: 10; -fx-pref-height: 10; -fx-max-height: 10; -fx-background-radius: 5; -fx-background-insets: 0; -fx-padding: 0; }
