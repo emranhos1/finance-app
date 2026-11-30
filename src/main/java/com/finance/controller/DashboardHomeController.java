@@ -91,6 +91,7 @@ public class DashboardHomeController {
     @FXML private Label topExpenseNameLabel;
     @FXML private Label topExpenseAmountLabel;
     @FXML private PieChart dashExpensePieChart;
+    @FXML private VBox dashPieLegend; // optional: the category names at the left of the pie
 
     @FXML private VBox loansCard;
     @FXML private VBox loansBox;
@@ -558,6 +559,23 @@ public class DashboardHomeController {
             if (slice.getNode() == null) continue;
             Tooltip tooltip = new Tooltip(slice.getName() + "\n" + fmt(BigDecimal.valueOf(slice.getPieValue())));
             Tooltip.install(slice.getNode(), tooltip);
+        }
+
+        // own legend (names at the left): the dot uses the same style classes as the slice, so the colour matches
+        if (dashPieLegend != null) {
+            dashPieLegend.getChildren().clear();
+            int i = 0;
+            for (PieChart.Data slice : pieData) {
+                Region dot = new Region();
+                dot.getStyleClass().addAll("chart-pie", "default-color" + (i % 8), "dash-pie-dot");
+                Label name = new Label(slice.getName());
+                name.setMinWidth(0);
+                name.setGraphic(dot);
+                name.setGraphicTextGap(6);
+                name.getStyleClass().add("dash-pie-legend-item");
+                dashPieLegend.getChildren().add(name);
+                i++;
+            }
         }
 
         // a layout may show the name and the amount in two labels (topExpenseNameLabel, topExpenseAmountLabel)
