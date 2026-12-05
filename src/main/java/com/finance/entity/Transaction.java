@@ -52,6 +52,15 @@ public class Transaction {
     @Column(length = 500)
     private String note;
 
+    // Interest Fund flags: interest on an INCOME, donation on an EXPENSE
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean interest = false;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean donation = false;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

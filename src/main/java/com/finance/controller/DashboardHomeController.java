@@ -302,6 +302,7 @@ public class DashboardHomeController {
             HBox.setHgrow(card, Priority.ALWAYS);
             cards.add(card);
         }
+        cards.add(buildInterestFundCard(userId));   // sits just before the Total card
         cards.add(buildTotalCard(userId));
 
         // at most CARDS_PER_ROW per row; the cards of a row share its width, so a lone last card fills the line
@@ -313,6 +314,34 @@ public class DashboardHomeController {
             }
             balanceCardsBox.getChildren().add(row);
         }
+    }
+
+    /** What is left of the bank interest to donate (Interest Fund). Click opens the Interest Fund tab. */
+    private HBox buildInterestFundCard(Long userId) {
+        TransactionService.InterestFundSummary s = transactionService.getInterestFundSummary(userId);
+
+        Label badge = new Label("♡");
+        badge.getStyleClass().addAll("dash-badge", paletteClass("Interest Fund"));
+
+        Label titleLabel = new Label("LEFT TO DONATE");
+        titleLabel.getStyleClass().add("dash-account-type");
+
+        Label amtLabel = new Label(fmt(s.remaining()));
+        amtLabel.getStyleClass().add("dash-account-amount");
+
+        VBox textBox = new VBox(2, titleLabel, amtLabel);
+        HBox.setHgrow(textBox, Priority.ALWAYS);
+        HBox card = new HBox(10, badge, textBox);
+        card.setAlignment(Pos.CENTER_LEFT);
+        card.getStyleClass().add("dash-account-card");
+        card.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(card, Priority.ALWAYS);
+        card.setCursor(javafx.scene.Cursor.HAND);
+        card.setOnMouseClicked(e -> dashboardController.goToInterestFundTab());
+        String extra = s.extraGiven().signum() > 0 ? " · Extra given " + fmt(s.extraGiven()) : "";
+        Tooltip.install(card, tip((s.opening().signum() != 0 ? "Opening " + fmt(s.opening()) + " · " : "") + "Interest " + fmt(s.totalInterest()) + " · Donated " + fmt(s.totalDonated()) + extra
+                + "\nClick to open the Interest Fund"));
+        return card;
     }
 
     /** Sum of the accounts the user ticked in the picker; always shown so the picker stays reachable. */
@@ -387,7 +416,11 @@ public class DashboardHomeController {
             b.setMaxWidth(Double.MAX_VALUE);
             HBox.setHgrow(b, Priority.ALWAYS);
         }
-        dialog.getDialogPane().getButtonTypes().clear();
+        // a hidden Cancel keeps the window X button working (a dialog with no button types cannot be closed by X)
+        dialog.getDialogPane().getButtonTypes().setAll(ButtonType.CANCEL);
+        javafx.scene.Node hiddenCancel = dialog.getDialogPane().lookupButton(ButtonType.CANCEL);
+        hiddenCancel.setVisible(false);
+        hiddenCancel.setManaged(false);
         javafx.scene.Node standardBar = dialog.getDialogPane().lookup(".button-bar");
         if (standardBar != null) { standardBar.setVisible(false); standardBar.setManaged(false); }
         dialog.getDialogPane().setContent(new VBox(10, new Label("Tick the accounts to add up:"), scroll,

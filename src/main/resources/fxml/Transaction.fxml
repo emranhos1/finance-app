@@ -40,6 +40,9 @@
                     <Label text="Note"/>
                     <TextArea fx:id="noteArea" prefRowCount="1" prefHeight="38" minHeight="38" wrapText="true" maxWidth="Infinity"/>
 
+                    <!-- Interest Fund: Interest on an INCOME, Donation on an EXPENSE (text set by the controller) -->
+                    <CheckBox fx:id="fundCheck" visible="false" managed="false" wrapText="true" maxWidth="Infinity"/>
+
                     <Button fx:id="saveTransactionBtn" text="Save Transaction"
                             onAction="#handleSaveTransaction" maxWidth="Infinity" styleClass="btn-primary"/>
 

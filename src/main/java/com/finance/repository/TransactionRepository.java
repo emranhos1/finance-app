@@ -88,5 +88,18 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     List<Transaction> findByLoanId(Long loanId);
 
+    // Interest Fund (flagged INCOME = interest, flagged EXPENSE = donation)
+    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t WHERE t.userId = :userId AND t.interest = true AND t.date >= :from")
+    BigDecimal sumInterest(@Param("userId") Long userId, @Param("from") LocalDate from);
+
+    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t WHERE t.userId = :userId AND t.donation = true AND t.date >= :from")
+    BigDecimal sumDonation(@Param("userId") Long userId, @Param("from") LocalDate from);
+
+    List<Transaction> findByUserIdAndInterestTrueAndDateGreaterThanEqualOrderByDateDescIdDesc(Long userId, LocalDate from);
+
+    List<Transaction> findByUserIdAndDonationTrueAndDateGreaterThanEqualOrderByDateDescIdDesc(Long userId, LocalDate from);
+
+    List<Transaction> findByUserIdAndTypeOrderByDateDescIdDesc(Long userId, Transaction.TransactionType type);
+
     boolean existsByFromAccountIdOrToAccountId(Long fromAccountId, Long toAccountId);
 }
