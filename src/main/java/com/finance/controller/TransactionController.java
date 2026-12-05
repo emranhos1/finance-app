@@ -59,6 +59,7 @@ public class TransactionController {
     @FXML private ComboBox<Category> categoryComboBox;
     @FXML private TextField amountField;
     @FXML private TextArea noteArea;
+    @FXML private CheckBox fundCheck;   // Interest (on INCOME) / Donation (on EXPENSE), Interest Fund
     @FXML private Button saveTransactionBtn;
     @FXML private HBox txEditButtons;
 
@@ -128,7 +129,7 @@ public class TransactionController {
         setupCategoryTable();
         setupSummaries();
 
-        typeToggleGroup.selectedToggleProperty().addListener((obs, o, n) -> refreshDropdowns());
+        typeToggleGroup.selectedToggleProperty().addListener((obs, o, n) -> { refreshDropdowns(); updateFundCheck(); });
         datePicker.setValue(LocalDate.now());
 
         setupCategoryFilterComboBox();
@@ -174,6 +175,26 @@ public class TransactionController {
         if (incomeRadio.isSelected()) return "INCOME";
         if (expenseRadio.isSelected()) return "EXPENSE";
         return null;
+    }
+
+    /** Shows the Interest tick for an INCOME and the Donation tick for an EXPENSE; hidden until a type is chosen. */
+    private void updateFundCheck() {
+        if (fundCheck == null) return;
+        String type = getSelectedType();
+        fundCheck.setSelected(false);
+        if ("INCOME".equals(type)) fundCheck.setText("Interest (count in the donation fund)");
+        else if ("EXPENSE".equals(type)) fundCheck.setText("Donation (from the interest fund)");
+        fundCheck.setVisible(type != null);
+        fundCheck.setManaged(type != null);
+    }
+
+    /** For a donation: warns when it is more than what is left in the fund. Returns false if the owner says no. */
+    private boolean confirmDonationLimit(BigDecimal amount, Long excludeTransactionId) {
+        BigDecimal over = transactionService.getDonationOverLimit(sessionContext.getCurrentUserId(), amount, excludeTransactionId);
+        if (over.signum() <= 0) return true;
+        BigDecimal left = transactionService.getInterestFundSummary(sessionContext.getCurrentUserId()).remaining();
+        return confirm("The Interest Fund has only ৳ " + left.toPlainString() + " left to donate. This donation is ৳ "
+                + over.toPlainString() + " more than that.\n\nSave it anyway?");
     }
 
     private void refreshDropdowns() {
@@ -639,6 +660,7 @@ public class TransactionController {
         datePicker.setValue(tx.getDate());
         amountField.setText(tx.getAmount().toPlainString());
         noteArea.setText(tx.getNote() != null ? tx.getNote() : "");
+        if (fundCheck != null) fundCheck.setSelected(tx.getType() == Transaction.TransactionType.INCOME ? tx.isInterest() : tx.isDonation());
 
         Long accId = tx.getType() == Transaction.TransactionType.INCOME ? tx.getToAccountId() : tx.getFromAccountId();
         if (accId != null) accountComboBox.getItems().stream()
@@ -673,10 +695,12 @@ public class TransactionController {
             BigDecimal amount = new BigDecimal(amountStr);
             Long userId = sessionContext.getCurrentUserId();
             Long categoryId = category.getId();
+            boolean fund = fundCheck != null && fundCheck.isSelected();
             if ("INCOME".equals(type)) {
-                transactionService.recordIncomeTransaction(userId, date, amount, account.getId(), categoryId, note);
+                transactionService.recordIncomeTransaction(userId, date, amount, account.getId(), categoryId, note, fund);
             } else {
-                transactionService.recordExpenseTransaction(userId, date, amount, account.getId(), categoryId, note);
+                if (fund && !confirmDonationLimit(amount, null)) return;
+                transactionService.recordExpenseTransaction(userId, date, amount, account.getId(), categoryId, note, fund);
             }
             resetTransactionForm();
             loadTransactions();
@@ -711,7 +735,24 @@ public class TransactionController {
         try {
             BigDecimal amount = new BigDecimal(amountStr);
             Long categoryId = category.getId();
-            transactionService.updateTransaction(selectedTransaction.getId(), sessionContext.getCurrentUserId(), date, amount, categoryId, null, note);
+            Long userId = sessionContext.getCurrentUserId();
+            boolean income = selectedTransaction.getType() == Transaction.TransactionType.INCOME;
+            boolean fund = fundCheck != null && fundCheck.isSelected();
+            boolean wasFund = income ? selectedTransaction.isInterest() : selectedTransaction.isDonation();
+            if (!income && fund && !confirmDonationLimit(amount, selectedTransaction.getId())) return;
+            if (fund != wasFund) {   // set the tick first: it refuses loan money before anything is changed
+                if (income) transactionService.setInterestFlag(selectedTransaction.getId(), userId, fund);
+                else transactionService.setDonationFlag(selectedTransaction.getId(), userId, fund);
+            }
+            try {
+                transactionService.updateTransaction(selectedTransaction.getId(), userId, date, amount, categoryId, null, note);
+            } catch (RuntimeException ex) {
+                if (fund != wasFund) {
+                    if (income) transactionService.setInterestFlag(selectedTransaction.getId(), userId, wasFund);
+                    else transactionService.setDonationFlag(selectedTransaction.getId(), userId, wasFund);
+                }
+                throw ex;
+            }
             resetTransactionForm();
             loadTransactions();
         } catch (NumberFormatException e) {
@@ -756,6 +797,7 @@ public class TransactionController {
         expenseRadio.setDisable(false);
         accountComboBox.setDisable(false);
         typeToggleGroup.selectToggle(null);
+        updateFundCheck();
         datePicker.setValue(LocalDate.now());
         amountField.clear();
         accountComboBox.setItems(FXCollections.observableArrayList());

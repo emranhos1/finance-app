@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<!-- Interest Fund: bank interest kept apart so it can be donated. A ledger view only: it reads the
+     transactions flagged Interest (INCOME) or Donation (EXPENSE) and never changes a balance. -->
+<ScrollPane xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.finance.controller.InterestFundController"
+            fitToWidth="true" fitToHeight="true" styleClass="dash-scroll">
+<VBox spacing="5" style="-fx-padding: 8;" styleClass="txn-page">
+
+    <HBox spacing="5">
+        <!-- opening balance: what was left to donate before the start date (like an account's initial balance) -->
+        <VBox styleClass="dash-summary-card" spacing="2" minWidth="0" prefWidth="0" HBox.hgrow="ALWAYS">
+            <Label text="Opening balance" styleClass="dash-section-title"/>
+            <Label fx:id="openingLabel" text="0.00" styleClass="dash-account-amount"/>
+            <Label fx:id="openingDateLabel" text="Not set" styleClass="hint-label" minWidth="-Infinity"/>
+            <Button text="Set / Edit" onAction="#handleSetOpening" styleClass="btn-link" minWidth="-Infinity"/>
+        </VBox>
+        <VBox styleClass="dash-summary-card" spacing="2" minWidth="0" prefWidth="0" HBox.hgrow="ALWAYS">
+            <Label text="Total interest" styleClass="dash-section-title"/>
+            <Label fx:id="totalInterestLabel" text="0.00" styleClass="dash-account-amount"/>
+        </VBox>
+        <VBox styleClass="dash-summary-card" spacing="2" minWidth="0" prefWidth="0" HBox.hgrow="ALWAYS">
+            <Label text="Total donated" styleClass="dash-section-title"/>
+            <Label fx:id="totalDonatedLabel" text="0.00" styleClass="dash-account-amount"/>
+        </VBox>
+        <VBox styleClass="dash-summary-card" spacing="2" minWidth="0" prefWidth="0" HBox.hgrow="ALWAYS">
+            <Label text="Left to donate" styleClass="dash-section-title"/>
+            <Label fx:id="remainingLabel" text="0.00" styleClass="dash-account-amount"/>
+        </VBox>
+        <!-- shown only when more was given than the interest -->
+        <VBox fx:id="extraCard" styleClass="dash-summary-card" spacing="2" minWidth="0" prefWidth="0" HBox.hgrow="ALWAYS"
+              visible="false" managed="false">
+            <Label text="Extra given" styleClass="dash-section-title"/>
+            <Label fx:id="extraLabel" text="0.00" styleClass="dash-account-amount"/>
+        </VBox>
+    </HBox>
+
+    <Label text="Tick Interest on an INCOME and Donation on an EXPENSE in Transaction > Record Transaction. Balances are never changed here."
+           styleClass="hint-label" wrapText="true"/>
+
+    <HBox spacing="8" VBox.vgrow="ALWAYS">
+
+        <VBox spacing="5" HBox.hgrow="ALWAYS" prefWidth="0" styleClass="form-pane">
+            <Label text="Interest received" styleClass="dash-section-title"/>
+            <TableView fx:id="interestTable" VBox.vgrow="ALWAYS" prefHeight="200" minHeight="120">
+                <columns>
+                    <TableColumn fx:id="interestDateColumn" text="Date" prefWidth="95"/>
+                    <TableColumn fx:id="interestAccountColumn" text="Account" prefWidth="120"/>
+                    <TableColumn fx:id="interestAmountColumn" text="Amount" prefWidth="95"/>
+                    <TableColumn fx:id="interestNoteColumn" text="Note" prefWidth="150"/>
+                </columns>
+                <placeholder><Label text="No interest counted yet."/></placeholder>
+            </TableView>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Button fx:id="interestPrevPageBtn" text="◀ Prev" styleClass="btn-secondary, btn-pager"/>
+                <Label fx:id="interestPageLabel" text="Page 1 of 1"/>
+                <Button fx:id="interestNextPageBtn" text="Next ▶" styleClass="btn-secondary, btn-pager"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label text="Rows per page:"/>
+                <ComboBox fx:id="interestPageSizeComboBox" prefWidth="80"/>
+            </HBox>
+            <HBox spacing="8">
+                <Button text="Add from old transactions" onAction="#handleAddInterest" HBox.hgrow="ALWAYS" maxWidth="Infinity" styleClass="btn-primary"/>
+                <Button fx:id="removeInterestBtn" text="Remove tick" onAction="#handleRemoveInterest" HBox.hgrow="ALWAYS" maxWidth="Infinity" styleClass="btn-secondary, btn-reset"/>
+            </HBox>
+        </VBox>
+
+        <VBox spacing="5" HBox.hgrow="ALWAYS" prefWidth="0" styleClass="form-pane">
+            <Label text="Donations" styleClass="dash-section-title"/>
+            <TableView fx:id="donationTable" VBox.vgrow="ALWAYS" prefHeight="200" minHeight="120">
+                <columns>
+                    <TableColumn fx:id="donationDateColumn" text="Date" prefWidth="95"/>
+                    <TableColumn fx:id="donationAccountColumn" text="Account" prefWidth="120"/>
+                    <TableColumn fx:id="donationAmountColumn" text="Amount" prefWidth="95"/>
+                    <TableColumn fx:id="donationNoteColumn" text="Note (who got it)" prefWidth="150"/>
+                </columns>
+                <placeholder><Label text="No donations counted yet."/></placeholder>
+            </TableView>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Button fx:id="donationPrevPageBtn" text="◀ Prev" styleClass="btn-secondary, btn-pager"/>
+                <Label fx:id="donationPageLabel" text="Page 1 of 1"/>
+                <Button fx:id="donationNextPageBtn" text="Next ▶" styleClass="btn-secondary, btn-pager"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label text="Rows per page:"/>
+                <ComboBox fx:id="donationPageSizeComboBox" prefWidth="80"/>
+            </HBox>
+            <HBox spacing="8">
+                <Button text="Add from old transactions" onAction="#handleAddDonation" HBox.hgrow="ALWAYS" maxWidth="Infinity" styleClass="btn-primary"/>
+                <Button fx:id="removeDonationBtn" text="Remove tick" onAction="#handleRemoveDonation" HBox.hgrow="ALWAYS" maxWidth="Infinity" styleClass="btn-secondary, btn-reset"/>
+            </HBox>
+        </VBox>
+
+    </HBox>
+</VBox>
+</ScrollPane>

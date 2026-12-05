@@ -2,9 +2,11 @@ package com.finance.service;
 
 import com.finance.entity.Account;
 import com.finance.entity.AccountLog;
+import com.finance.entity.InterestFundOpening;
 import com.finance.entity.Loan;
 import com.finance.entity.Transaction;
 import com.finance.repository.AccountRepository;
+import com.finance.repository.InterestFundOpeningRepository;
 import com.finance.repository.LoanRepository;
 import com.finance.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +22,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -29,10 +32,22 @@ public class TransactionService {
     private final AccountRepository accountRepository;
     private final AccountService accountService;
     private final LoanRepository loanRepository;
+    private final InterestFundOpeningRepository openingRepository;
 
     public Transaction recordIncomeTransaction(Long userId, LocalDate date, BigDecimal amount,
                                                Long toAccountId, Long categoryId, String note) {
         return recordIncomeTransaction(userId, date, amount, toAccountId, categoryId, null, note);
+    }
+
+    /** Same as the 7-argument version; interest = true also counts the income in the Interest Fund. */
+    public Transaction recordIncomeTransaction(Long userId, LocalDate date, BigDecimal amount,
+                                               Long toAccountId, Long categoryId, String note, boolean interest) {
+        Transaction tx = recordIncomeTransaction(userId, date, amount, toAccountId, categoryId, null, note);
+        if (interest) {
+            tx.setInterest(true);
+            tx = transactionRepository.save(tx);
+        }
+        return tx;
     }
 
     public Transaction recordIncomeTransaction(Long userId, LocalDate date, BigDecimal amount,
@@ -60,6 +75,17 @@ public class TransactionService {
     public Transaction recordExpenseTransaction(Long userId, LocalDate date, BigDecimal amount,
                                                 Long fromAccountId, Long categoryId, String note) {
         return recordExpenseTransaction(userId, date, amount, fromAccountId, categoryId, null, note);
+    }
+
+    /** Same as the 6-argument version; donation = true also counts the expense as a donation from the Interest Fund. */
+    public Transaction recordExpenseTransaction(Long userId, LocalDate date, BigDecimal amount,
+                                                Long fromAccountId, Long categoryId, String note, boolean donation) {
+        Transaction tx = recordExpenseTransaction(userId, date, amount, fromAccountId, categoryId, null, note);
+        if (donation) {
+            tx.setDonation(true);
+            tx = transactionRepository.save(tx);
+        }
+        return tx;
     }
 
     public Transaction recordExpenseTransaction(Long userId, LocalDate date, BigDecimal amount,
@@ -283,7 +309,7 @@ public class TransactionService {
         }
         if (interest.compareTo(BigDecimal.ZERO) > 0) {
             recordIncomeTransaction(userId, today, interest, targetAccountId, interestCategoryId,
-                    "Maturity interest - " + name);
+                    "Maturity interest - " + name, true);
         }
         Account fresh = accountRepository.findById(accountId).orElseThrow();
         fresh.setClosed(true);
@@ -315,6 +341,119 @@ public class TransactionService {
                 loanRepository.save(loan);
             }
         });
+    }
+
+    /**
+     * Interest Fund totals. Only transactions from the opening start date on are counted; the opening amount is added.
+     * Remaining never goes below 0; what was given beyond the fund shows as extraGiven. openingStart is null when no
+     * opening balance is set (then everything is counted and opening is 0).
+     */
+    public record InterestFundSummary(BigDecimal opening, LocalDate openingStart, BigDecimal totalInterest,
+                                      BigDecimal totalDonated, BigDecimal remaining, BigDecimal extraGiven) {}
+
+    /** The day the fund starts counting; far in the past when no opening balance is set. */
+    private static final LocalDate NO_START = LocalDate.of(1900, 1, 1);
+
+    private LocalDate fundStart(Long userId) {
+        return openingRepository.findByUserId(userId).map(InterestFundOpening::getStartDate).orElse(NO_START);
+    }
+
+    private BigDecimal fundOpening(Long userId) {
+        return openingRepository.findByUserId(userId).map(InterestFundOpening::getAmount).orElse(BigDecimal.ZERO);
+    }
+
+    public Optional<InterestFundOpening> getInterestFundOpening(Long userId) {
+        return openingRepository.findByUserId(userId);
+    }
+
+    /** Sets or changes the opening balance: what was left to donate before the start date (minus when more was given than the interest), and the start date. */
+    public InterestFundOpening setInterestFundOpening(Long userId, BigDecimal amount, LocalDate startDate) {
+        if (amount == null) throw new IllegalArgumentException("Enter the opening balance");
+        if (startDate == null) throw new IllegalArgumentException("Select the start date");
+        InterestFundOpening o = openingRepository.findByUserId(userId)
+                .orElseGet(() -> InterestFundOpening.builder().userId(userId).build());
+        o.setAmount(amount);
+        o.setStartDate(startDate);
+        return openingRepository.save(o);
+    }
+
+    public InterestFundSummary getInterestFundSummary(Long userId) {
+        Optional<InterestFundOpening> o = openingRepository.findByUserId(userId);
+        LocalDate from = o.map(InterestFundOpening::getStartDate).orElse(NO_START);
+        BigDecimal opening = o.map(InterestFundOpening::getAmount).orElse(BigDecimal.ZERO);
+        BigDecimal interest = transactionRepository.sumInterest(userId, from);
+        BigDecimal donated = transactionRepository.sumDonation(userId, from);
+        BigDecimal diff = opening.add(interest).subtract(donated);
+        return new InterestFundSummary(opening, o.map(InterestFundOpening::getStartDate).orElse(null), interest, donated,
+                diff.max(BigDecimal.ZERO), diff.negate().max(BigDecimal.ZERO));
+    }
+
+    /**
+     * How much a donation of this amount goes beyond what is left in the fund (0 when it fits). Used for the
+     * warning only, it never blocks. When editing a donation pass its id so its old amount is not counted twice.
+     */
+    public BigDecimal getDonationOverLimit(Long userId, BigDecimal amount, Long excludeTransactionId) {
+        LocalDate from = fundStart(userId);
+        BigDecimal donated = transactionRepository.sumDonation(userId, from);
+        if (excludeTransactionId != null) {
+            Transaction old = transactionRepository.findById(excludeTransactionId).orElse(null);
+            if (old != null && old.isDonation() && !old.getDate().isBefore(from)) donated = donated.subtract(old.getAmount());
+        }
+        BigDecimal available = fundOpening(userId).add(transactionRepository.sumInterest(userId, from))
+                .subtract(donated).max(BigDecimal.ZERO);
+        return amount.subtract(available).max(BigDecimal.ZERO);
+    }
+
+    /** Flags or unflags an INCOME as interest. The transaction and the balances are not touched. */
+    public Transaction setInterestFlag(Long transactionId, Long userId, boolean interest) {
+        Transaction tx = requireFundTransaction(transactionId, userId);
+        if (interest && tx.getType() != Transaction.TransactionType.INCOME)
+            throw new IllegalArgumentException("Only an income can be counted as interest");
+        if (interest) requireNotLoan(tx);
+        tx.setInterest(interest);
+        return transactionRepository.save(tx);
+    }
+
+    /** Flags or unflags an EXPENSE as a donation from the fund. The transaction and the balances are not touched. */
+    public Transaction setDonationFlag(Long transactionId, Long userId, boolean donation) {
+        Transaction tx = requireFundTransaction(transactionId, userId);
+        if (donation && tx.getType() != Transaction.TransactionType.EXPENSE)
+            throw new IllegalArgumentException("Only an expense can be counted as a donation");
+        if (donation) requireNotLoan(tx);
+        tx.setDonation(donation);
+        return transactionRepository.save(tx);
+    }
+
+    public List<Transaction> getInterestTransactions(Long userId) {
+        return transactionRepository.findByUserIdAndInterestTrueAndDateGreaterThanEqualOrderByDateDescIdDesc(userId, fundStart(userId));
+    }
+
+    public List<Transaction> getDonationTransactions(Long userId) {
+        return transactionRepository.findByUserIdAndDonationTrueAndDateGreaterThanEqualOrderByDateDescIdDesc(userId, fundStart(userId));
+    }
+
+    /** Old INCOME (or EXPENSE) transactions not yet flagged, for "Add from old transactions". Loan money and anything before the opening start date is left out. */
+    public List<Transaction> getUnflaggedForFund(Long userId, Transaction.TransactionType type) {
+        List<Transaction> result = new ArrayList<>();
+        LocalDate from = fundStart(userId);
+        for (Transaction t : transactionRepository.findByUserIdAndTypeOrderByDateDescIdDesc(userId, type)) {
+            boolean flagged = type == Transaction.TransactionType.INCOME ? t.isInterest() : t.isDonation();
+            if (!flagged && !t.getDate().isBefore(from) && t.getLoanId() == null
+                    && loanRepository.findByInitialTransactionId(t.getId()).isEmpty()) result.add(t);
+        }
+        return result;
+    }
+
+    private Transaction requireFundTransaction(Long transactionId, Long userId) {
+        Transaction tx = transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new IllegalArgumentException("Transaction not found"));
+        if (!tx.getUserId().equals(userId)) throw new IllegalArgumentException("Access denied");
+        return tx;
+    }
+
+    private void requireNotLoan(Transaction tx) {
+        if (tx.getLoanId() != null || loanRepository.findByInitialTransactionId(tx.getId()).isPresent())
+            throw new IllegalArgumentException("A loan transaction cannot be counted in the Interest Fund");
     }
 
     /** Links a transaction (e.g. a repayment) to a loan. */

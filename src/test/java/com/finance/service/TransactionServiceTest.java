@@ -324,6 +324,11 @@ class TransactionServiceTest {
         assertThat(dps.getBalance()).isEqualByComparingTo("0.00");
         assertThat(dps.getClosed()).isTrue();
         assertThat(bank.getBalance()).isEqualByComparingTo("246000.00");
+        // the interest income (not the principal transfer) is counted in the Interest Fund
+        org.mockito.ArgumentCaptor<Transaction> saved = org.mockito.ArgumentCaptor.forClass(Transaction.class);
+        verify(transactionRepository, org.mockito.Mockito.atLeastOnce()).save(saved.capture());
+        assertThat(saved.getAllValues()).anyMatch(t -> t.getType() == Transaction.TransactionType.INCOME && t.isInterest());
+        assertThat(saved.getAllValues()).noneMatch(t -> t.getType() == Transaction.TransactionType.TRANSFER && t.isInterest());
     }
 
     @Test

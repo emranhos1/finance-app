@@ -71,6 +71,9 @@ public class DashboardController {
     private Button calculatorBtn;
 
     @FXML
+    private Button interestFundBtn;
+
+    @FXML
     private Button adminBtn;
 
     @FXML
@@ -211,6 +214,7 @@ public class DashboardController {
         accountsBtn.setOnAction(e -> { loadView("/fxml/Accounts.fxml"); setActiveButton(accountsBtn); });
         transactionBtn.setOnAction(e -> { loadView("/fxml/Transactions.fxml"); setActiveButton(transactionBtn); });
         reportsBtn.setOnAction(e -> { loadView("/fxml/Reports.fxml"); setActiveButton(reportsBtn); });
+        interestFundBtn.setOnAction(e -> { loadView("/fxml/InterestFund.fxml"); setActiveButton(interestFundBtn); });
         calculatorBtn.setOnAction(e -> { loadView("/fxml/Calculator.fxml"); setActiveButton(calculatorBtn); });
         themeBtn.setOnAction(e -> { loadView("/fxml/Theme.fxml"); setActiveButton(themeBtn); });
         changePasswordBtn.setOnAction(e -> handleChangePassword());
@@ -259,13 +263,19 @@ public class DashboardController {
         if (tabPane != null) tabPane.getSelectionModel().select(2);
     }
 
+    /** Opens the Interest Fund tab (from the Dashboard card). */
+    public void goToInterestFundTab() {
+        loadView("/fxml/InterestFund.fxml");
+        setActiveButton(interestFundBtn);
+    }
+
     public void goToAccountsTab() {
         loadView("/fxml/Accounts.fxml");
         setActiveButton(accountsBtn);
     }
 
     private void setActiveButton(Button active) {
-        for (Button b : new Button[]{dashboardBtn, accountsBtn, transactionBtn, reportsBtn, calculatorBtn, adminBtn, themeBtn}) {
+        for (Button b : new Button[]{dashboardBtn, accountsBtn, transactionBtn, reportsBtn, interestFundBtn, calculatorBtn, adminBtn, themeBtn}) {
             b.getStyleClass().remove("sidebar-btn-active");
         }
         active.getStyleClass().add("sidebar-btn-active");
