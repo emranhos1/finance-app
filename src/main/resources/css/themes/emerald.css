@@ -248,6 +248,10 @@
 /* date picker popup */
 .date-picker-popup { -fx-background-color: #ffffff; -fx-border-color: #c9d8d2; -fx-border-radius: 9; -fx-background-radius: 9; }
 .date-picker-popup > .month-year-pane { -fx-background-color: #f3f8f6; }
+/* month and year in the calendar header: dark, readable on the light header */
+.date-picker-popup > .month-year-pane .spinner .label { -fx-text-fill: #1c2b26; -fx-opacity: 1; }
+.date-picker-popup > .month-year-pane .spinner .button .left-arrow,
+.date-picker-popup > .month-year-pane .spinner .button .right-arrow { -fx-background-color: #566a62; }
 .date-picker-popup .day-cell { -fx-background-color: transparent; -fx-text-fill: #1c2b26; -fx-background-radius: 7; }
 .date-picker-popup .day-cell:hover { -fx-background-color: #e8f3ef; }
 .date-picker-popup .day-cell:selected { -fx-background-color: #216e59; -fx-text-fill: #ffffff; }
