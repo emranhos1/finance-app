@@ -22,6 +22,7 @@ public class DateRangeField extends Button {
     private final DatePicker calendarSource = new DatePicker();
     private final Popup popup = new Popup();
     private final Label hint = new Label();
+    private final Node calendar;
     private LocalDate start;
     private LocalDate end;
     private Runnable onChange = () -> { };
@@ -31,7 +32,21 @@ public class DateRangeField extends Button {
         getStyleClass().add("date-range-field");
         setMinWidth(210);
 
-        Node calendar = new DatePickerSkin(calendarSource).getPopupContent();
+        calendarSource.setShowWeekNumbers(false);
+        // the day cell factory must be set BEFORE the calendar is built, or its cells never use it
+        calendarSource.setDayCellFactory(dp -> new DateCell() {
+            @Override
+            public void updateItem(LocalDate item, boolean empty) {
+                super.updateItem(item, empty);
+                getStyleClass().removeAll("date-range-in-range", "date-range-edge");
+                if (empty || item == null || start == null) return;
+                LocalDate last = end != null ? end : start;
+                if (item.isBefore(start) || item.isAfter(last)) return;
+                getStyleClass().add("date-range-in-range");
+                if (item.equals(start) || item.equals(last)) getStyleClass().add("date-range-edge");
+            }
+        });
+        calendar = new DatePickerSkin(calendarSource).getPopupContent();
         hint.getStyleClass().add("date-range-hint");
         VBox box = new VBox(hint, calendar);
         box.getStyleClass().add("date-range-popup");
@@ -91,16 +106,9 @@ public class DateRangeField extends Button {
 
         hint.setText(start == null || end != null ? "Click the first day" : "Now click the last day");
 
-        calendarSource.setDayCellFactory(dp -> new DateCell() {
-            @Override
-            public void updateItem(LocalDate item, boolean empty) {
-                super.updateItem(item, empty);
-                getStyleClass().remove("date-range-in-range");
-                if (empty || item == null || start == null) return;
-                LocalDate last = end != null ? end : start;
-                boolean inRange = !item.isBefore(start) && !item.isAfter(last);
-                if (inRange) getStyleClass().add("date-range-in-range");
-            }
+        // redraw the cells that are already on screen so they pick up the new range
+        calendar.lookupAll(".day-cell").forEach(n -> {
+            if (n instanceof DateCell c) c.updateItem(c.getItem(), c.isEmpty());
         });
     }
 }

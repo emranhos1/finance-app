@@ -246,16 +246,32 @@
 .menu-item:focused .label { -fx-text-fill: #14463a; }
 
 /* date picker popup */
-.date-picker-popup { -fx-background-color: #ffffff; -fx-border-color: #c9d8d2; -fx-border-radius: 9; -fx-background-radius: 9; }
-.date-picker-popup > .month-year-pane { -fx-background-color: #f3f8f6; }
-/* month and year in the calendar header: dark, readable on the light header */
-.date-picker-popup > .month-year-pane .spinner .label { -fx-text-fill: #1c2b26; -fx-opacity: 1; }
+/* calendar "Bold Header" (N89): dark green header, weekday band, gold bar under the selected day */
+.date-picker { -fx-show-week-numbers: false; }
+.date-picker-popup { -fx-background-color: #ffffff; -fx-border-color: #14463a; -fx-border-radius: 9; -fx-background-radius: 9;
+    -fx-effect: dropshadow(gaussian, rgba(20,70,58,0.25), 12, 0, 0, 3); }
+.date-picker-popup > .month-year-pane { -fx-background-color: #14463a; -fx-background-radius: 8 8 0 0; -fx-padding: 6 8 6 8; }
+.date-picker-popup > .month-year-pane .spinner .label { -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-opacity: 1; }
+.date-picker-popup > .month-year-pane .spinner .button { -fx-background-color: transparent; }
+.date-picker-popup > .month-year-pane .spinner .button:hover { -fx-background-color: rgba(255,255,255,0.15); -fx-background-radius: 6; }
 .date-picker-popup > .month-year-pane .spinner .button .left-arrow,
-.date-picker-popup > .month-year-pane .spinner .button .right-arrow { -fx-background-color: #566a62; }
-.date-picker-popup .day-cell { -fx-background-color: transparent; -fx-text-fill: #1c2b26; -fx-background-radius: 7; }
-.date-picker-popup .day-cell:hover { -fx-background-color: #e8f3ef; }
-.date-picker-popup .day-cell:selected { -fx-background-color: #216e59; -fx-text-fill: #ffffff; }
-.date-picker-popup .day-cell:today { -fx-border-color: #d4af37; -fx-border-radius: 7; }
+.date-picker-popup > .month-year-pane .spinner .button .right-arrow { -fx-background-color: #e9c46a; }
+.date-picker-popup .day-name-cell { -fx-background-color: #e4f1ec; -fx-text-fill: #14463a; -fx-font-weight: bold; -fx-font-size: 11; }
+.date-picker-popup .week-number-cell { -fx-background-color: #e4f1ec; -fx-text-fill: #566a62; }
+.date-picker-popup .day-cell { -fx-background-color: transparent; -fx-text-fill: #1c2b26; -fx-background-radius: 7; -fx-border-color: transparent; }
+/* JavaFX marks "today" and "selected" with STYLE CLASSES (.today / .selected), not pseudo-classes */
+.date-picker-popup > * > .day-cell:hover { -fx-background-color: #e8f3ef; }
+.date-picker-popup > * > .day-cell.previous-month,
+.date-picker-popup > * > .day-cell.next-month { -fx-text-fill: #9aaba4; }
+.date-picker-popup > * > .day-cell.today,
+.date-picker-popup > * > .day-cell.today:focused,
+.date-picker-popup > * > .day-cell.today:hover { -fx-background-color: transparent; -fx-background-insets: 0;
+    -fx-border-color: #d4af37; -fx-border-radius: 7; -fx-border-width: 1.5; }
+.date-picker-popup > * > .day-cell.selected,
+.date-picker-popup > * > .day-cell.selected:hover,
+.date-picker-popup > * > .day-cell.selected:focused,
+.date-picker-popup > * > .day-cell.today.selected { -fx-background-color: #216e59; -fx-background-insets: 0; -fx-text-fill: #ffffff; -fx-font-weight: bold;
+    -fx-border-color: transparent transparent #d4af37 transparent; -fx-border-width: 0 0 3 0; -fx-border-radius: 7; }
 
 .check-box, .radio-button { -fx-text-fill: #1c2b26; }
 .check-box:selected > .box { -fx-background-color: #216e59; -fx-border-color: #216e59; }
@@ -279,8 +295,14 @@
     -fx-text-fill: #1c2b26;
 }
 .date-range-field:hover, .date-range-field:focused { -fx-border-color: #216e59; -fx-background-color: #ffffff; }
-.date-range-popup { -fx-background-radius: 12; -fx-border-radius: 12; -fx-border-color: #c9d8d2; }
-.date-range-in-range { -fx-background-color: #cfe9df; -fx-text-fill: #14463a; }
+.date-range-popup { -fx-background-radius: 9; -fx-border-radius: 9; -fx-border-color: #14463a; -fx-background-color: #ffffff; }
+.date-picker-popup > .calendar-grid { -fx-background-color: #ffffff; -fx-background-radius: 0 0 8 8; }
+.date-picker-popup .day-cell.date-range-in-range,
+.date-picker-popup .day-cell.date-range-in-range:hover { -fx-background-color: #cfe9df; -fx-text-fill: #14463a; -fx-background-radius: 0; }
+/* first and last day of the range: dark green with a gold bar, like the selected day */
+.date-picker-popup .day-cell.date-range-edge,
+.date-picker-popup .day-cell.date-range-edge:hover { -fx-background-color: #216e59; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-background-radius: 7;
+    -fx-border-color: transparent transparent #d4af37 transparent; -fx-border-width: 0 0 3 0; -fx-border-radius: 7; }
 
 /* ===== Buttons: primary, secondary, danger (btn-accent is only used for Delete / Deactivate / Merge) ===== */
 .button.btn-primary, .button.btn-secondary, .button.btn-accent, .button.btn-danger {
