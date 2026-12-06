@@ -302,7 +302,8 @@ public class DashboardHomeController {
             HBox.setHgrow(card, Priority.ALWAYS);
             cards.add(card);
         }
-        cards.add(buildInterestFundCard(userId));   // sits just before the Total card
+        HBox fundCard = buildInterestFundCard(userId);   // sits just before the Total card; null when nothing is left
+        if (fundCard != null) cards.add(fundCard);
         cards.add(buildTotalCard(userId));
 
         // at most CARDS_PER_ROW per row; the cards of a row share its width, so a lone last card fills the line
@@ -316,9 +317,11 @@ public class DashboardHomeController {
         }
     }
 
-    /** What is left of the bank interest to donate (Interest Fund). Click opens the Interest Fund tab. */
+    /** What is left of the bank interest to donate (Interest Fund). Click opens the Interest Fund tab.
+     *  Returns null (card hidden) when nothing is left to donate. */
     private HBox buildInterestFundCard(Long userId) {
         TransactionService.InterestFundSummary s = transactionService.getInterestFundSummary(userId);
+        if (s.remaining().signum() <= 0) return null;
 
         Label badge = new Label("♡");
         badge.getStyleClass().addAll("dash-badge", paletteClass("Interest Fund"));
