@@ -28,6 +28,8 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.Tooltip;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -66,7 +68,9 @@ public class DashboardHomeController {
     private static final DateTimeFormatter MONTH_FMT = DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH);
     private static final DateTimeFormatter FULL_MONTH_FMT = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
     // fixed month column, value columns share the rest
-    private static final int CARDS_PER_ROW = 5;
+    private static final int CARDS_PER_ROW = 4;
+    /** Column widths (percent) of the 4 cards of a row; must match the ColumnConstraints of the summary cards in DashboardHome.fxml. */
+    private static final double[] CARD_COLUMN_PERCENT = {22.67, 22.66, 22.67, 32};
     private static final double MONTH_COL_WIDTH = 50;
     private static final double VALUE_COL_WIDTH = 120;
     private static final String[] BADGE_PALETTE = {"badge-teal", "badge-gold", "badge-blue", "badge-purple", "badge-rose", "badge-mint"};
@@ -275,6 +279,11 @@ public class DashboardHomeController {
         final boolean[] manual = new boolean[12];
     }
 
+    /** Name on top, amount below it (two lines). */
+    private static VBox nameAmountRow(Label name, Label amount) {
+        return new VBox(2, name, amount);
+    }
+
     private void buildBalanceCards(Long userId) {
         balanceCardsBox.getChildren().clear();
         List<HBox> cards = new ArrayList<>();
@@ -294,7 +303,8 @@ public class DashboardHomeController {
             Label amtLabel = new Label(fmt(balance));
             amtLabel.getStyleClass().add("dash-account-amount");
 
-            VBox textBox = new VBox(2, typeLabel, amtLabel);
+            VBox textBox = nameAmountRow(typeLabel, amtLabel);
+            HBox.setHgrow(textBox, Priority.ALWAYS);
             HBox card = new HBox(10, badge, textBox);
             card.setAlignment(Pos.CENTER_LEFT);
             card.getStyleClass().add("dash-account-card");
@@ -306,12 +316,23 @@ public class DashboardHomeController {
         if (fundCard != null) cards.add(fundCard);
         cards.add(buildTotalCard(userId));
 
-        // at most CARDS_PER_ROW per row; the cards of a row share its width, so a lone last card fills the line
+        // at most CARDS_PER_ROW per row, in the same 4 columns (and gap) as the cards below, so the edges line up
         for (int i = 0; i < cards.size(); i += CARDS_PER_ROW) {
-            HBox row = new HBox(4);
-            for (HBox card : cards.subList(i, Math.min(i + CARDS_PER_ROW, cards.size()))) {
+            GridPane row = new GridPane();
+            row.setHgap(5);
+            for (double pct : CARD_COLUMN_PERCENT) {
+                ColumnConstraints cc = new ColumnConstraints();
+                cc.setPercentWidth(pct);
+                cc.setMinWidth(10);
+                row.getColumnConstraints().add(cc);
+            }
+            List<HBox> part = cards.subList(i, Math.min(i + CARDS_PER_ROW, cards.size()));
+            for (int c = 0; c < part.size(); c++) {
+                HBox card = part.get(c);
+                card.setMinWidth(0);
                 card.setPrefWidth(0);
-                row.getChildren().add(card);
+                card.setMaxWidth(Double.MAX_VALUE);
+                row.add(card, c, 0);
             }
             balanceCardsBox.getChildren().add(row);
         }
@@ -332,7 +353,7 @@ public class DashboardHomeController {
         Label amtLabel = new Label(fmt(s.remaining()));
         amtLabel.getStyleClass().add("dash-account-amount");
 
-        VBox textBox = new VBox(2, titleLabel, amtLabel);
+        VBox textBox = nameAmountRow(titleLabel, amtLabel);
         HBox.setHgrow(textBox, Priority.ALWAYS);
         HBox card = new HBox(10, badge, textBox);
         card.setAlignment(Pos.CENTER_LEFT);
@@ -374,7 +395,7 @@ public class DashboardHomeController {
         Tooltip.install(editBtn, tip("Add or remove accounts in this Total"));
         editBtn.setOnAction(e -> handleChooseTotalAccounts(userId, accounts));
 
-        VBox textBox = new VBox(2, titleLabel, amtLabel);
+        VBox textBox = nameAmountRow(titleLabel, amtLabel);
         HBox.setHgrow(textBox, Priority.ALWAYS);
         HBox card = new HBox(10, badge, textBox, editBtn);
         card.setAlignment(Pos.CENTER_LEFT);
@@ -601,6 +622,15 @@ public class DashboardHomeController {
         if (dashPieLegend != null) {
             dashPieLegend.getChildren().clear();
             int i = 0;
+            // two columns: the first column gets the larger half of the names
+            int perLine = Math.max(1, (pieData.size() + 1) / 2);
+            VBox line1 = new VBox(3);
+            VBox line2 = new VBox(3);
+            line1.setMinWidth(0);
+            line2.setMinWidth(0);
+            HBox columns = new HBox(14, line1, line2);
+            columns.setAlignment(Pos.CENTER_LEFT);
+            dashPieLegend.getChildren().add(columns);
             for (PieChart.Data slice : pieData) {
                 Region dot = new Region();
                 dot.getStyleClass().addAll("chart-pie", "default-color" + (i % 8), "dash-pie-dot");
@@ -609,7 +639,7 @@ public class DashboardHomeController {
                 name.setGraphic(dot);
                 name.setGraphicTextGap(6);
                 name.getStyleClass().add("dash-pie-legend-item");
-                dashPieLegend.getChildren().add(name);
+                (i < perLine ? line1 : line2).getChildren().add(name);
                 i++;
             }
         }
@@ -762,6 +792,8 @@ public class DashboardHomeController {
     private void buildMonthlyIncomeExpenseTable(VBox container, MonthlyFigures income, MonthlyFigures cash,
                                                 MonthlyFigures bank, Long userId, List<Account> accounts, int year) {
         container.getChildren().clear();
+        // pull the columns in a little from the card edges (the right-most "%" no longer touches the border)
+        container.setPadding(new javafx.geometry.Insets(0, 30, 0, 10));
         container.getChildren().add(buildMonthlyColumnsRow(
                 monthCell("Month", "dash-table-head"),
                 cell(styledLabel("Income (Bank + Cash)", "dash-table-head"), true),

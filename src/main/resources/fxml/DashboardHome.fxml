@@ -36,10 +36,10 @@
 
     <GridPane hgap="5">
         <columnConstraints>
-            <ColumnConstraints percentWidth="20" minWidth="10"/>
-            <ColumnConstraints percentWidth="20" minWidth="10"/>
-            <ColumnConstraints percentWidth="20" minWidth="10"/>
-            <ColumnConstraints percentWidth="40" minWidth="10"/>
+            <ColumnConstraints percentWidth="22.67" minWidth="10"/>
+            <ColumnConstraints percentWidth="22.66" minWidth="10"/>
+            <ColumnConstraints percentWidth="22.67" minWidth="10"/>
+            <ColumnConstraints percentWidth="32" minWidth="10"/>
         </columnConstraints>
 
         <VBox fx:id="loansCard" styleClass="dash-summary-card" spacing="2" minWidth="0" GridPane.columnIndex="0" GridPane.rowIndex="0">
@@ -91,7 +91,7 @@
         <HBox alignment="CENTER_LEFT" spacing="8">
             <Label text="Monthly Income &amp; Expense" styleClass="dash-section-title"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <ComboBox fx:id="monthlyYearCombo"/>
+            <ComboBox fx:id="monthlyYearCombo" styleClass="dash-year-combo"/>
         </HBox>
         <VBox fx:id="monthlyIncomeExpenseBox" spacing="1"/>
     </VBox>

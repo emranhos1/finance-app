@@ -70,7 +70,7 @@
             <Button fx:id="themeBtn" text="Theme" styleClass="sidebar-btn" maxWidth="Infinity">
                 <graphic><Group><SVGPath styleClass="sidebar-icon" scaleX="0.75" scaleY="0.75" content="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M12 3a9 9 0 0 0 0 18z"/></Group></graphic>
             </Button>
-            <Button fx:id="changePasswordBtn" text="Change Password" styleClass="sidebar-btn" maxWidth="Infinity">
+            <Button fx:id="changePasswordBtn" text="Password" styleClass="sidebar-btn" maxWidth="Infinity">
                 <graphic><Group><SVGPath styleClass="sidebar-icon" scaleX="0.75" scaleY="0.75" content="M4 15a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M11 12l9-9 M16 7l3 3"/></Group></graphic>
             </Button>
             <Button fx:id="logoutBtn" text="Logout" styleClass="sidebar-btn" maxWidth="Infinity">

@@ -856,14 +856,16 @@
     -fx-border-color: #0c3329;
     -fx-border-width: 1;
 }
+/* popups only: a thicker edge so they stand out against the white page behind them */
+.root.dialog-pane.app-window { -fx-border-width: 2; }
 .root.app-window > .app-titlebar {
     -fx-background-color:
         #0c3329,
         linear-gradient(to bottom, #62bda3 0%, #34917a 20%, #247059 49%, #17503f 51%, #1c5d4a 80%, #2a7a64 100%),
         linear-gradient(to bottom, rgba(255,255,255,0.5), rgba(255,255,255,0));
-    -fx-background-insets: 0, 0 0 1 0, 0 0 17 0;
-    -fx-padding: 0 0 0 10;
-    -fx-min-height: 34; -fx-pref-height: 34; -fx-max-height: 34;
+    -fx-background-insets: 0, 0 0 1 0, 0 0 11 0;
+    -fx-padding: 0 10 0 10;
+    -fx-min-height: 22; -fx-pref-height: 22; -fx-max-height: 22;
 }
 .root.app-window .app-titlebar-title {
     -fx-text-fill: white;
@@ -873,19 +875,20 @@
 }
 .root.app-window .app-titlebar .button.tb-btn {
     -fx-background-color: transparent;
-    -fx-background-radius: 0;
     -fx-border-width: 0;
     -fx-padding: 0;
-    -fx-min-width: 44; -fx-pref-width: 44;
-    -fx-min-height: 34; -fx-pref-height: 34;
+    -fx-min-width: 13; -fx-pref-width: 13; -fx-max-width: 13;
+    -fx-min-height: 13; -fx-pref-height: 13; -fx-max-height: 13;
+    -fx-background-radius: 20;
     -fx-cursor: default;
 }
-.root.app-window .app-titlebar .button.tb-btn:hover {
-    -fx-background-color: rgba(255,255,255,0.22);
-}
-.root.app-window .app-titlebar .button.tb-btn.tb-close:hover {
-    -fx-background-color: #c42b1c;
-}
+/* round, Mac-like buttons: yellow minimise, green maximise, red close; the symbol shows on hover (WindowChrome) */
+.root.app-window .app-titlebar .button.tb-btn.tb-min { -fx-background-color: #febc2e; }
+.root.app-window .app-titlebar .button.tb-btn.tb-max { -fx-background-color: #28c840; }
+.root.app-window .app-titlebar .button.tb-btn.tb-close { -fx-background-color: #ff5f57; }
+.root.app-window .app-titlebar .button.tb-btn.tb-min:hover { -fx-background-color: #e0a31d; }
+.root.app-window .app-titlebar .button.tb-btn.tb-max:hover { -fx-background-color: #1fae38; }
+.root.app-window .app-titlebar .button.tb-btn.tb-close:hover { -fx-background-color: #e0443e; }
 
 /* Register and Forgot Password sit in a transparent ScrollPane, which turns plain labels white: use the theme text colour */
 .root .auth-form .label { -fx-text-fill: -c-text; }

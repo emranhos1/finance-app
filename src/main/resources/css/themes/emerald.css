@@ -126,9 +126,9 @@
 .dash-loan-toast .label { -fx-font-weight: bold; }
 
 /* ===== Sidebar ===== */
-.sidebar { -fx-padding: 22 12 22 12; -fx-spacing: 6; -fx-pref-width: 186; -fx-min-width: 186; }
+.sidebar { -fx-padding: 22 12 22 12; -fx-spacing: 6; -fx-pref-width: 170; -fx-min-width: 170; }
 .sidebar-btn {
-    -fx-pref-width: 162;
+    -fx-pref-width: 146;
     -fx-padding: 11 10 11 10;
     -fx-background-radius: 10;
     -fx-font-size: 13px;
@@ -463,10 +463,10 @@
     -fx-background-radius: 12;
     -fx-border-radius: 12;
     -fx-border-color: #e1ebe7;
-    -fx-padding: 12;
+    -fx-padding: 8 10 8 10;
 }
-.dash-account-type { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #3d524a; }
-.dash-account-amount { -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #14463a; }
+.dash-account-type { -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #3d524a; }
+.dash-account-amount { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #14463a; }
 .dash-total-card { -fx-background-color: #14463a; -fx-border-color: #14463a; }
 .dash-total-card .dash-account-type { -fx-text-fill: #bcd9cf; }
 .dash-total-card .dash-account-amount { -fx-text-fill: #ffffff; }
@@ -563,3 +563,20 @@
     -fx-min-height: 22; -fx-pref-height: 22; -fx-max-height: 22;
     -fx-padding: 0 8 0 8; -fx-font-size: 11px; -fx-background-radius: 7; -fx-border-radius: 7;
 }
+
+/* Dashboard summary cards (Given/Taken, Recent transactions, Expense %, pie): smaller text, headings the size of the account card names */
+.dash-summary-card .dash-section-title,
+.dash-summary-card .dash-top-expense-label { -fx-font-size: 11px; }
+.dash-summary-card .dash-tx-title { -fx-font-size: 11px; }
+.dash-summary-card .dash-tx-amount-pos,
+.dash-summary-card .dash-tx-amount-neg,
+.dash-summary-card .dash-tx-amount-neutral { -fx-font-size: 11px; }
+
+/* Dashboard "Monthly Income & Expense" year picker: small, so the heading row is low */
+.combo-box-base.dash-year-combo { -fx-min-height: 24; -fx-pref-height: 24; -fx-max-height: 24; -fx-background-radius: 7; -fx-border-radius: 7; }
+.combo-box-base.dash-year-combo > .list-cell { -fx-font-size: 11px; -fx-padding: 0 0 0 8; }
+.combo-box-base.dash-year-combo > .arrow-button { -fx-padding: 0 8 0 4; }
+
+/* Dashboard "Expense % of Income" card: heading and Top expense value the same small size as the other cards */
+.dash-summary-card .dash-ring-sub { -fx-font-size: 11px; }
+.dash-summary-card .dash-top-expense-value { -fx-font-size: 11px; }

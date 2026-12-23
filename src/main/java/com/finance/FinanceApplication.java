@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit;
 public class FinanceApplication extends Application {
     // Dashboard window size as a share of the screen's usable area
     private static final double DASHBOARD_WIDTH_RATIO = 0.80;
-    private static final double DASHBOARD_HEIGHT_RATIO = 0.90;
+    private static final double DASHBOARD_HEIGHT_RATIO = 0.95;
 
     @Getter
     private static ApplicationContext applicationContext;
@@ -153,7 +153,7 @@ public class FinanceApplication extends Application {
         Platform.runLater(() -> fitDashboardHeightToContent(screenBounds));
     }
 
-    /** Fits the window to the content height, capped at 90% of the screen height (scrolls beyond). */
+    /** Fits the window to the content height, capped at 95% of the screen height (scrolls beyond). */
     private static void fitDashboardHeightToContent(Rectangle2D screenBounds) {
         Scene scene = primaryStage.getScene();
         if (scene == null) return;

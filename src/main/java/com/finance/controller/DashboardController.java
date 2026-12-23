@@ -390,6 +390,10 @@ public class DashboardController {
         showBackupPrompt(dialog, content);
 
         dialog.show();
+        // the standard button bar is empty here but still takes a strip under the content (the border looked cut there);
+        // it exists only once the dialog is shown, so hide it now and re-fit the window
+        com.finance.util.DialogChrome.hideStandardButtons(dialog);
+        fitToContent(dialog, content);
     }
 
     /** Always asks about backup before logout, not based on the auto-backup interval. */
