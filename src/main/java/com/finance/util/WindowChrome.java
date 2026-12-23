@@ -28,7 +28,7 @@ import java.net.URL;
  * Edge resizing is done here too, because an undecorated window has none.
  */
 public final class WindowChrome {
-    public static final double BAR_HEIGHT = 34;
+    public static final double BAR_HEIGHT = 22;
     private static final double EDGE = 6;
 
     private final Stage stage;
@@ -68,10 +68,14 @@ public final class WindowChrome {
         HBox.setHgrow(spacer, Priority.ALWAYS);
         bar.getChildren().addAll(title, spacer);
 
-        bar.getChildren().add(button(new SVGPath(), "M0,5 L10,5", e -> stage.setIconified(true), false));
+        Button minBtn = button(new SVGPath(), "M0,5 L10,5", e -> stage.setIconified(true), false);
+        minBtn.getStyleClass().add("tb-min");
+        bar.getChildren().add(minBtn);
         if (canMaximize) {
             maxIcon = new SVGPath();
-            bar.getChildren().add(button(maxIcon, MAX_ICON, e -> toggleMaximize(), false));
+            Button maxBtn = button(maxIcon, MAX_ICON, e -> toggleMaximize(), false);
+            maxBtn.getStyleClass().add("tb-max");
+            bar.getChildren().add(maxBtn);
         }
         bar.getChildren().add(button(new SVGPath(), "M0,0 L10,10 M10,0 L0,10", e -> stage.close(), true));
 
@@ -106,10 +110,13 @@ public final class WindowChrome {
     static Button button(SVGPath icon, String path, javafx.event.EventHandler<javafx.event.ActionEvent> action, boolean close) {
         icon.setContent(path);
         icon.setFill(Color.TRANSPARENT);
-        icon.setStroke(Color.WHITE);
-        icon.setStrokeWidth(1.2);
+        icon.setStroke(Color.web("#4d0000", 0.75));
+        icon.setStrokeWidth(1.6);
+        icon.setScaleX(0.55);
+        icon.setScaleY(0.55);
         Button b = new Button();
         b.setGraphic(icon);
+        icon.opacityProperty().bind(javafx.beans.binding.Bindings.when(b.hoverProperty()).then(1.0).otherwise(0.0)); // symbol only on hover, like macOS
         b.setFocusTraversable(false);
         b.getStyleClass().add("tb-btn");
         if (close) b.getStyleClass().add("tb-close");
