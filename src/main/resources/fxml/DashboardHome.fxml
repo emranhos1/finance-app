@@ -49,10 +49,12 @@
                 <HBox fx:id="loansTotalBox" alignment="CENTER_RIGHT" spacing="4"/>
             </HBox>
             <VBox fx:id="loansBox" spacing="0"/>
+            <!-- "Left to donate", pinned to the bottom (filled by DashboardHomeController) -->
+            <VBox fx:id="donateBox" spacing="3" alignment="BOTTOM_LEFT" VBox.vgrow="ALWAYS"/>
         </VBox>
 
         <VBox styleClass="dash-summary-card" spacing="2" minWidth="0" GridPane.columnIndex="1" GridPane.rowIndex="0">
-            <Label text="Recent transactions" styleClass="dash-section-title"/>
+            <Label text="Recent Transactions" styleClass="dash-section-title"/>
             <VBox fx:id="recentTxBox" spacing="0"/>
         </VBox>
 
@@ -71,7 +73,7 @@
             <Separator/>
 
             <VBox spacing="0">
-                <Label text="Top expense" styleClass="dash-top-expense-label"/>
+                <Label text="Top Expense" styleClass="dash-top-expense-label"/>
                 <Label fx:id="topExpenseLabel" text="—" styleClass="dash-top-expense-value" wrapText="true"/>
             </VBox>
         </VBox>
