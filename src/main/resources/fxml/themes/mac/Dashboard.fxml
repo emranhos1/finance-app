@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.Group?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
+<?import javafx.scene.shape.Rectangle?>
+<?import javafx.scene.shape.SVGPath?>
+<?import com.finance.util.MarqueeFooter?>
+
+<!-- Mac shell (project/MacNav): light 170px sidebar with section labels. Same controller and ids as /fxml/Dashboard.fxml. -->
+<BorderPane xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.finance.controller.DashboardController"
+            fx:id="mainBorderPane">
+
+    <left>
+        <!-- the sidebar scrolls when the window is shorter than its buttons -->
+        <ScrollPane styleClass="sidebar-scroll" fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED">
+        <VBox fx:id="sidebarVBox" styleClass="sidebar" prefWidth="170">
+            <HBox alignment="CENTER_LEFT" spacing="10" styleClass="sidebar-logo-box">
+                <!-- Teal Mist logo (64-unit drawing scaled to 30) -->
+                <Pane fx:id="sidebarLogoTile" minWidth="30" minHeight="30" maxWidth="30" maxHeight="30">
+                    <Circle centerX="15" centerY="15" radius="15" styleClass="mac-logo-badge" />
+                    <Rectangle x="7.5" y="16.875" width="3.75" height="6.5625" arcWidth="1.875" arcHeight="1.875" styleClass="mac-logo-bar-low" />
+                    <Rectangle x="13.125" y="13.125" width="3.75" height="10.3125" arcWidth="1.875" arcHeight="1.875" styleClass="mac-logo-bar-mid" />
+                    <Rectangle x="18.75" y="7.5" width="3.75" height="15.9375" arcWidth="1.875" arcHeight="1.875" styleClass="mac-logo-bar-high" />
+                </Pane>
+                <Label fx:id="sidebarLogoText" text="DFMS" styleClass="sidebar-logo-text" />
+                <Region fx:id="sidebarSpacer" HBox.hgrow="ALWAYS"/>
+                <!-- collapses the sidebar to icons only, and back -->
+                <Button fx:id="sidebarToggleBtn" styleClass="sidebar-toggle" focusTraversable="false">
+                    <graphic><Group><SVGPath styleClass="sidebar-icon" scaleX="0.67" scaleY="0.67" content="M3 6h18M3 12h18M3 18h18"/></Group></graphic>
+                </Button>
+            </HBox>
+
+            <Label text="Money" styleClass="sidebar-section" />
+            <Button fx:id="dashboardBtn" text="Dashboard" styleClass="sidebar-btn" maxWidth="Infinity">
+                <graphic><Group><SVGPath styleClass="sidebar-icon" scaleX="0.67" scaleY="0.67" content="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></Group></graphic>
+            </Button>
+            <Button fx:id="accountsBtn" text="Accounts" styleClass="sidebar-btn" maxWidth="Infinity">
+                <graphic><Group><SVGPath styleClass="sidebar-icon" scaleX="0.67" scaleY="0.67" content="M3 7a2 2 0 0 1 2-2h13v4 M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z M15 14.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0"/></Group></graphic>
+            </Button>
+            <Button fx:id="transactionBtn" text="Transaction" styleClass="sidebar-btn" maxWidth="Infinity">
+                <graphic><Group><SVGPath styleClass="sidebar-icon" scaleX="0.67" scaleY="0.67" content="M7 4v16M7 4L3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/></Group></graphic>
+            </Button>
+            <Button fx:id="reportsBtn" text="Reports" styleClass="sidebar-btn" maxWidth="Infinity">
+                <graphic><Group><SVGPath styleClass="sidebar-icon" scaleX="0.67" scaleY="0.67" content="M4 20V10M10 20V4M16 20v-7M22 20H2"/></Group></graphic>
+            </Button>
+            <Button fx:id="interestFundBtn" text="Interest Fund" styleClass="sidebar-btn" maxWidth="Infinity">
+                <graphic><Group><SVGPath styleClass="sidebar-icon" scaleX="0.67" scaleY="0.67" content="M12 21s-7-4.4-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.6-9.5 9-9.5 9z"/></Group></graphic>
+            </Button>
+            <Label text="Tools" styleClass="sidebar-section" />
+            <Button fx:id="calculatorBtn" text="Calculator" styleClass="sidebar-btn" maxWidth="Infinity">
+                <graphic><Group><SVGPath styleClass="sidebar-icon" scaleX="0.67" scaleY="0.67" content="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></Group></graphic>
+            </Button>
+            <Button fx:id="adminBtn" text="Admin Panel" styleClass="sidebar-btn" maxWidth="Infinity">
+                <graphic><Group><SVGPath styleClass="sidebar-icon" scaleX="0.67" scaleY="0.67" content="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/></Group></graphic>
+            </Button>
+
+            <!-- shown (and blinking) only when a newer version exists and the user has not updated; click starts the update -->
+            <Button fx:id="updateBtn" text="Update available" styleClass="sidebar-btn, sidebar-update-btn" maxWidth="Infinity" visible="false" managed="false">
+                <graphic><Group><SVGPath styleClass="sidebar-icon" scaleX="0.67" scaleY="0.67" content="M12 3v12 M7 10l5 5 5-5 M4 21h16"/></Group></graphic>
+            </Button>
+            <!-- thin bar under the update item, shown only while downloading -->
+            <ProgressBar fx:id="updateProgressBar" styleClass="sidebar-update-progress" maxWidth="Infinity" visible="false" managed="false"/>
+
+            <Region VBox.vgrow="ALWAYS"/>
+
+            <Button fx:id="themeBtn" text="Theme" styleClass="sidebar-btn" maxWidth="Infinity">
+                <graphic><Group><SVGPath styleClass="sidebar-icon" scaleX="0.67" scaleY="0.67" content="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M12 3a9 9 0 0 0 0 18z"/></Group></graphic>
+            </Button>
+            <Button fx:id="changePasswordBtn" text="Password" styleClass="sidebar-btn" maxWidth="Infinity">
+                <graphic><Group><SVGPath styleClass="sidebar-icon" scaleX="0.67" scaleY="0.67" content="M4 15a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M11 12l9-9 M16 7l3 3"/></Group></graphic>
+            </Button>
+            <Button fx:id="logoutBtn" text="Logout" styleClass="sidebar-btn" maxWidth="Infinity">
+                <graphic><Group><SVGPath styleClass="sidebar-icon" scaleX="0.67" scaleY="0.67" content="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9"/></Group></graphic>
+            </Button>
+            <!-- current version, always at the very bottom under Logout; same width as the buttons, text starts at the buttons' icon edge -->
+            <Label fx:id="versionLabel" styleClass="sidebar-version" maxWidth="Infinity" alignment="CENTER_LEFT">
+            </Label>
+        </VBox>
+        </ScrollPane>
+    </left>
+
+    <center>
+        <!-- 3.3: toolbar with the page title; the controller puts the page in the centre of this pane -->
+        <BorderPane fx:id="contentPane" minWidth="0" minHeight="0">
+            <bottom>
+                <MarqueeFooter minHeight="20" prefHeight="20" maxHeight="20"/>
+            </bottom>
+        </BorderPane>
+    </center>
+</BorderPane>

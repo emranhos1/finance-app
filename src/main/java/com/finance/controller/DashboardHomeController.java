@@ -115,6 +115,11 @@ public class DashboardHomeController {
         com.finance.util.BanglaFont.apply(loanReminderLabel);
         com.finance.util.BanglaFont.apply(maturityReminderLabel);
         com.finance.util.BanglaFont.apply(lowBalanceReminderLabel);
+        // Mac design: a "Year" caption before the year box
+        if (macLayout() && monthlyYearCombo.getParent() instanceof HBox) {
+            HBox header = (HBox) monthlyYearCombo.getParent();
+            header.getChildren().add(header.getChildren().indexOf(monthlyYearCombo), styledLabel("Year", "dash-year-label"));
+        }
         selectedYear = LocalDate.now().getYear();
         monthlyYearCombo.setOnAction(e -> {
             if (updatingYearCombo || monthlyYearCombo.getValue() == null) return;
@@ -658,7 +663,7 @@ public class DashboardHomeController {
             for (LoanService.PersonSummary ps : given) total = total.add(ps.getLentRemaining());
             Label givenTotal = new Label(fmt(total));
             givenTotal.getStyleClass().add("dash-tx-amount-pos");
-            Tooltip.install(givenTotal, new Tooltip("Total given - still to receive"));
+            if (!com.finance.util.MacPage.active()) Tooltip.install(givenTotal, new Tooltip("Total given - still to receive"));
             loansTotalBox.getChildren().add(givenTotal);
         }
         if (!taken.isEmpty()) {
@@ -667,7 +672,7 @@ public class DashboardHomeController {
             if (!given.isEmpty()) loansTotalBox.getChildren().add(new Label("/"));
             Label takenTotal = new Label(fmt(total));
             takenTotal.getStyleClass().add("dash-tx-amount-neg");
-            Tooltip.install(takenTotal, new Tooltip("Total taken - still to pay back"));
+            if (!com.finance.util.MacPage.active()) Tooltip.install(takenTotal, new Tooltip("Total taken - still to pay back"));
             loansTotalBox.getChildren().add(takenTotal);
         }
 
@@ -707,7 +712,7 @@ public class DashboardHomeController {
             dashboardController.goToInterestFundTab();
         });
         String extra = s.extraGiven().signum() > 0 ? " · Extra given " + fmt(s.extraGiven()) : "";
-        Tooltip.install(text, tip((s.opening().signum() != 0 ? "Opening " + fmt(s.opening()) + " · " : "") + "Interest " + fmt(s.totalInterest()) + " · Donated " + fmt(s.totalDonated()) + extra
+        if (!com.finance.util.MacPage.active()) Tooltip.install(text, tip((s.opening().signum() != 0 ? "Opening " + fmt(s.opening()) + " · " : "") + "Interest " + fmt(s.totalInterest()) + " · Donated " + fmt(s.totalDonated()) + extra
                 + "\nClick to open the Interest Fund"));
         donateBox.getChildren().addAll(new javafx.scene.control.Separator(), text);
         return true;
@@ -757,7 +762,7 @@ public class DashboardHomeController {
         HBox row = new HBox(6, nameLabel, spacer, amountLabel);
         row.setAlignment(Pos.CENTER_LEFT);
         row.getStyleClass().add("dash-tx-row");
-        Tooltip.install(row, new Tooltip(detail));
+        if (!com.finance.util.MacPage.active()) Tooltip.install(row, new Tooltip(detail));
         return row;
     }
 
@@ -790,14 +795,16 @@ public class DashboardHomeController {
         container.getChildren().clear();
         // pull the columns in a little from the card edges (the right-most "%" no longer touches the border)
         container.setPadding(new javafx.geometry.Insets(0, 30, 0, 10));
-        container.getChildren().add(buildMonthlyColumnsRow(
+        HBox head = buildMonthlyColumnsRow(
                 monthCell("Month", "dash-table-head"),
                 cell(styledLabel("Income (Bank + Cash)", "dash-table-head"), true),
                 cell(styledLabel("Cash Expense", "dash-table-head"), true),
                 cell(styledLabel("Bank Expense", "dash-table-head"), true),
                 cell(styledLabel("Cash + Bank Expense", "dash-table-head"), false),
                 cell(styledLabel("%", "dash-table-head"), false),
-                "dash-monthly-row"));
+                "dash-monthly-row");
+        head.getStyleClass().add("dash-monthly-row-head");
+        container.getChildren().add(head);
 
         BigDecimal[] combined = new BigDecimal[12];
         for (int month = 1; month <= 12; month++) {
@@ -808,7 +815,7 @@ public class DashboardHomeController {
             BigDecimal bankAmount = bank.amounts[i];
             combined[i] = cashAmount.add(bankAmount);
 
-            container.getChildren().add(buildMonthlyColumnsRow(
+            HBox row = buildMonthlyColumnsRow(
                     monthCell(ym.format(MONTH_FMT).toUpperCase(Locale.ENGLISH), "dash-card-label"),
                     editableCell(monthIncome, income.manual[i], "total income",
                             () -> handleRecalculateIncome(ym, monthIncome, userId, accounts),
@@ -821,7 +828,9 @@ public class DashboardHomeController {
                             () -> handleEditMonthlyExpense(ym, "BANK", bankAmount, userId)),
                     cell(styledLabel(fmt(combined[i]), "dash-card-label"), false),
                     cell(buildPctLabel(combined[i], monthIncome), false),
-                    "dash-monthly-row"));
+                    "dash-monthly-row");
+            if (month % 2 == 0) row.getStyleClass().add("dash-monthly-row-alt");
+            container.getChildren().add(row);
         }
 
         BigDecimal totalIncome = sum(income.amounts);
@@ -857,7 +866,7 @@ public class DashboardHomeController {
 
     private HBox editableCell(BigDecimal amount, boolean manual, String what, Runnable onRecalculate, Runnable onEdit) {
         Label valueLabel = styledLabel(fmt(amount), manual ? "dash-monthly-value-saved" : "dash-card-label");
-        if (manual) {
+        if (manual && !com.finance.util.MacPage.active()) {
             Tooltip.install(valueLabel, new Tooltip("Manually saved value — overrides the calculated total"));
         }
 
@@ -876,7 +885,14 @@ public class DashboardHomeController {
         return cell(valueLabel, recalcBtn, editBtn);
     }
 
+    /** The Mac theme draws the monthly table as its design does: the buttons stand left of the amount. */
+    private static boolean macLayout() {
+        return com.finance.theme.ThemeManager.getCurrent() == com.finance.theme.ThemeManager.Theme.MAC;
+    }
+
     private HBox cell(Label label, boolean buttonSpace) {
+        // buttons on the left do not move the right edge of an amount, so a Mac heading or total needs no spacer
+        if (macLayout()) return cell(label, null, null);
         return buttonSpace ? cell(label, hiddenButton("↻"), hiddenButton("✎")) : cell(label, null, null);
     }
 
@@ -885,7 +901,10 @@ public class DashboardHomeController {
         label.setAlignment(Pos.CENTER_RIGHT);
         HBox.setHgrow(label, Priority.ALWAYS);
         HBox cell = new HBox(4, label);
-        if (recalcBtn != null) cell.getChildren().addAll(recalcBtn, editBtn);
+        if (recalcBtn != null) {
+            if (macLayout()) cell.getChildren().addAll(0, List.of(recalcBtn, editBtn));
+            else cell.getChildren().addAll(recalcBtn, editBtn);
+        }
         cell.setAlignment(Pos.CENTER_RIGHT);
         cell.setPrefWidth(VALUE_COL_WIDTH);
         cell.setMaxWidth(Double.MAX_VALUE);
