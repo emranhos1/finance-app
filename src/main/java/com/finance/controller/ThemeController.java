@@ -44,11 +44,50 @@ public class ThemeController {
         card.getStyleClass().add("theme-card");
         if (selected) card.getStyleClass().add("theme-card-selected");
         card.setPrefWidth(250);
+        if (com.finance.util.MacPage.active()) {
+            themeCardsPane.setHgap(14);
+            themeCardsPane.setVgap(14);
+            applyMacLook(card, theme, selected);
+        }
         card.setOnMouseClicked(e -> {
             ThemeManager.setTheme(theme);
             showCards();
         });
         return card;
+    }
+
+    /** Mac theme (4.9, design Mac_Theme): three cards in a row, the picture as wide as the card. */
+    private void applyMacLook(VBox card, Theme theme, boolean selected) {
+        card.getChildren().set(0, widePreview(theme));
+        card.setSpacing(12);
+        javafx.beans.binding.DoubleBinding third = javafx.beans.binding.Bindings.createDoubleBinding(
+                () -> Math.max(220, Math.floor((themeCardsPane.getWidth() - 2 * 14) / 3)), themeCardsPane.widthProperty());
+        card.minWidthProperty().bind(third);
+        card.prefWidthProperty().bind(third);
+        card.maxWidthProperty().bind(third);
+        if (!selected) card.getChildren().get(card.getChildren().size() - 1).getStyleClass().setAll("label", "theme-card-use");
+    }
+
+    private HBox widePreview(Theme theme) {
+        Region sidebar = block(theme.getSidebarColor(), 36, 102);
+        Region accent = block(theme.getAccentColor(), 56, 8);
+        HBox tiles = new HBox(8);
+        for (int i = 0; i < 2; i++) {
+            Region tile = new Region();
+            tile.setStyle("-fx-background-color: " + theme.getSurfaceColor()
+                    + "; -fx-background-radius: 6; -fx-border-color: #dbeceb; -fx-border-radius: 6;");
+            HBox.setHgrow(tile, javafx.scene.layout.Priority.ALWAYS);
+            tiles.getChildren().add(tile);
+        }
+        VBox.setVgrow(tiles, javafx.scene.layout.Priority.ALWAYS);
+        VBox page = new VBox(8, accent, tiles);
+        page.setStyle("-fx-padding: 10; -fx-background-color: " + theme.getPageColor() + ";");
+        HBox.setHgrow(page, javafx.scene.layout.Priority.ALWAYS);
+        HBox box = new HBox(sidebar, page);
+        box.setStyle("-fx-border-color: #0000001f;");
+        box.setMinHeight(104);
+        box.setMaxHeight(104);
+        return box;
     }
 
     /** A small picture of the theme: sidebar strip, page with a card and an accent bar. */

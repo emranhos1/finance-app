@@ -1,5 +1,6 @@
 package com.finance.controller;
 
+import com.finance.util.TablePager;
 import com.finance.context.SessionContext;
 import com.finance.entity.Account;
 import com.finance.entity.Transaction;
@@ -63,7 +64,6 @@ public class TransferController {
     @FXML private Label trPageLabel;
     @FXML private ComboBox<Integer> trPageSizeComboBox;
 
-    private static final List<Integer> PAGE_SIZE_OPTIONS = Arrays.asList(5, 10, 20, 50, 100);
     private static final TransferType ALL_TRANSFER_TYPES_OPTION = TransferType.builder().id(null).name("All Transfer Types").build();
     private static final Account ALL_ACCOUNTS_OPTION = Account.builder().id(null).name("All Accounts").build();
     private int trCurrentPage = 0;
@@ -75,6 +75,11 @@ public class TransferController {
     @FXML private TextField typeNameField;
     @FXML private Button typeAddBtn;
     @FXML private HBox typeEditButtons;
+    @FXML private ComboBox<Integer> typesPageSizeComboBox;
+    @FXML private Label typesPageLabel;
+    @FXML private Button typesPrevPageBtn;
+    @FXML private Button typesNextPageBtn;
+    private com.finance.util.TablePager<TransferType> typesPager;
 
     // optional display-only labels (Gold footer lines, Bento tile): a layout may leave any of them out
     @FXML private Label transferPageTotalLabel;
@@ -82,16 +87,93 @@ public class TransferController {
 
     private Transaction selectedTransfer = null;
 
+    /** Transfer.fxml's root; a layout may leave it out. */
+    @FXML private javafx.scene.layout.VBox transferTabRoot;
+
+    /** N18: "+" beside the Transfer Type list, and "Back to Transfer" under the type form, jump between the two tabs. */
+    private void addTabShortcuts() {
+        if (transferTabRoot == null) return;
+        TabPane tabs = null;
+        for (javafx.scene.Node child : transferTabRoot.getChildren()) {
+            if (child instanceof TabPane) tabs = (TabPane) child;
+        }
+        if (tabs == null) return;
+        TabPane inner = tabs;
+
+        javafx.scene.layout.VBox form = (javafx.scene.layout.VBox) transferTypeComboBox.getParent();
+        int at = form.getChildren().indexOf(transferTypeComboBox);
+        Button plus = new Button("+");
+        plus.getStyleClass().addAll("btn-secondary", "cat-plus");
+        plus.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        plus.minHeightProperty().bind(transferTypeComboBox.heightProperty());
+        plus.prefHeightProperty().bind(transferTypeComboBox.heightProperty());
+        plus.setTooltip(new Tooltip("Add a transfer type"));
+        plus.setOnAction(e -> inner.getSelectionModel().select(1));
+        form.getChildren().remove(transferTypeComboBox);
+        HBox.setHgrow(transferTypeComboBox, javafx.scene.layout.Priority.ALWAYS);
+        form.getChildren().add(at, new HBox(6, transferTypeComboBox, plus));
+
+        Button back = new Button("Back to Transfer");
+        back.getStyleClass().add("btn-secondary");
+        back.setMaxWidth(Double.MAX_VALUE);
+        back.setOnAction(e -> inner.getSelectionModel().select(0));
+        ((javafx.scene.layout.VBox) typeNameField.getParent()).getChildren().add(back);
+    }
+
+    /** Mac theme only (4.4): the same page design as Transaction. */
+    private void applyMacLook() {
+        if (!com.finance.util.MacPage.active() || transferTabRoot == null) return;
+        transferTabRoot.getStyleClass().add("mac-page");
+        transferTabRoot.setStyle("-fx-padding: 0;");
+        for (javafx.scene.Node child : transferTabRoot.getChildren()) {
+            if (!(child instanceof TabPane)) continue;
+            for (Tab tab : ((TabPane) child).getTabs()) {
+                if (tab.getContent() instanceof ScrollPane) {
+                    ((ScrollPane) tab.getContent()).getContent().setStyle("-fx-padding: 0 3 0 0;");
+                }
+            }
+        }
+        com.finance.util.MacPage.lowerButtons(saveTransferBtn, txEditButtons, typeAddBtn, typeEditButtons);
+
+        // Transfer: titles over the filters, then filters + table + paging in one card
+        HBox filterRow = (HBox) transferTypeFilterComboBox.getParent();
+        javafx.scene.layout.VBox filters = (javafx.scene.layout.VBox) filterRow.getParent();
+        com.finance.util.MacPage.filterTitle(filterRow, transferTypeFilterComboBox, "Transfer Type");
+        com.finance.util.MacPage.filterTitle(filterRow, dateFilter, "Date");
+        com.finance.util.MacPage.filterTitle(filterRow, accountFilterComboBox, "Account");
+        filterRow.setAlignment(javafx.geometry.Pos.BOTTOM_LEFT);
+        filters.getStyleClass().remove("form-pane");
+        filters.getStyleClass().add("tx-filters");
+        noteColumn.setMinWidth(40);
+        typeColumn.setVisible(false); // every row here is a transfer (owner)
+        dateColumn.setMinWidth(100); // the whole dd-MM-yyyy
+        com.finance.util.MacPage.shareWidth(transfersTable, 18, new double[]{1.1, 1.4, 1.4, 1.1, 1, 1.4},
+                dateColumn, fromColumn, toColumn, transferTypeColumn, amountColumn, noteColumn);
+        com.finance.util.MacPage.endFormAt(datePicker, (javafx.scene.layout.VBox) transfersTable.getParent());
+        com.finance.util.MacPage.card(transfersTable, filters);
+        com.finance.util.RowDetails.install(transfersTable, 0, t -> true);
+
+        // Transfer Types
+        com.finance.util.MacPage.serial(typeIdColumn, () -> typesTable.getItems().stream()
+                .mapToInt(t -> typesPager.getAll().indexOf(t)).min().orElse(0));
+        com.finance.util.MacPage.name(typeNameColumn);
+        com.finance.util.MacPage.shareWidth(typesTable, new double[]{1}, typeNameColumn);
+        com.finance.util.RowDetails.install(typesTable);
+        com.finance.util.MacPage.endFormAt(typeNameField, (javafx.scene.layout.VBox) typesTable.getParent());
+        com.finance.util.MacPage.card(typesTable);
+    }
+
     @FXML
     public void initialize() {
         setupAccountComboBoxes();
         setupTable();
         setupTypesTable();
         setupSummaries();
+        applyMacLook();
+        addTabShortcuts();
         loadAccounts();
         loadTypes();
-        trPageSizeComboBox.setItems(FXCollections.observableArrayList(PAGE_SIZE_OPTIONS));
-        trPageSizeComboBox.setValue(20);
+        TablePager.setupSizeBox(trPageSizeComboBox, 15);
         trPageSizeComboBox.setOnAction(e -> loadTransfersPage(0));
         loadTransfersPage(0);
         datePicker.setValue(LocalDate.now());
@@ -110,7 +192,7 @@ public class TransferController {
         });
         com.finance.util.UiFormat.watchItems(typesTable, () ->
                 com.finance.util.UiFormat.setText(transferTypesCountLabel,
-                        String.valueOf(typesTable.getItems() == null ? 0 : typesTable.getItems().size())));
+                        String.valueOf(typesPager == null ? 0 : typesPager.getAll().size())));
     }
 
     private void showBalance(Label label, Account account) {
@@ -154,6 +236,7 @@ public class TransferController {
 
     private void setupTable() {
         dateColumn.setCellValueFactory(new PropertyValueFactory<>("date"));
+        com.finance.util.UiFormat.dateColumn(dateColumn);
         amountColumn.setCellValueFactory(new PropertyValueFactory<>("amount"));
         noteColumn.setCellValueFactory(new PropertyValueFactory<>("note"));
 
@@ -226,7 +309,7 @@ public class TransferController {
     }
 
     private void loadTransfersPage(int page) {
-        int pageSize = trPageSizeComboBox.getValue() != null ? trPageSizeComboBox.getValue() : 20;
+        int pageSize = trPageSizeComboBox.getValue() != null ? trPageSizeComboBox.getValue() : 15;
         Pageable pageable = PageRequest.of(page, pageSize);
 
         TransferType selectedType = transferTypeFilterComboBox.getValue();
@@ -333,7 +416,12 @@ public class TransferController {
     }
 
     private void setupTypesTable() {
-        typeIdColumn.setCellValueFactory(new PropertyValueFactory<>("id"));
+        typesPager = new com.finance.util.TablePager<>(typesTable, typesPageSizeComboBox, typesPageLabel,
+                typesPrevPageBtn, typesNextPageBtn);
+        typesPageSizeComboBox.setValue(15);
+        // SL: position in the whole list, so it continues across pages; not the database id
+        typeIdColumn.setCellValueFactory(cd ->
+                new javafx.beans.property.SimpleObjectProperty<>(typesPager.getAll().indexOf(cd.getValue()) + 1L));
         typeNameColumn.setCellValueFactory(new PropertyValueFactory<>("name"));
         typesTable.getSelectionModel().selectedItemProperty().addListener((obs, o, sel) -> {
             if (sel != null) {
@@ -347,7 +435,7 @@ public class TransferController {
     private void loadTypes() {
         List<TransferType> types = transferTypeService.getTransferTypesByUserId(sessionContext.getCurrentUserId());
         transferTypeComboBox.setItems(FXCollections.observableArrayList(types));
-        typesTable.setItems(FXCollections.observableArrayList(types));
+        typesPager.setAll(types);
 
         TransferType currentFilter = transferTypeFilterComboBox.getValue();
         List<TransferType> filterOptions = new ArrayList<>();

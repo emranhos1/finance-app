@@ -83,9 +83,9 @@ public class FinanceApplication extends Application {
     }
 
     private static void showSplashScreen(Stage splashStage) throws Exception {
-        FXMLLoader loader = new FXMLLoader(FinanceApplication.class.getResource("/fxml/Splash.fxml"));
+        FXMLLoader loader = new FXMLLoader(FinanceApplication.class.getResource(ThemeManager.resolveFxml("/fxml/Splash.fxml")));
         Parent root = loader.load();
-        Scene scene = new Scene(root, 500, 350);
+        Scene scene = new Scene(root); // size from the layout: it differs per theme
         scene.setFill(Color.TRANSPARENT);
         scene.getProperties().put(ThemeManager.NO_THEME, true);
         applyCSS(scene);
@@ -106,7 +106,14 @@ public class FinanceApplication extends Application {
         double width = screenBounds.getWidth() * 0.30;
         double height = screenBounds.getHeight() * 0.40;
 
-        Scene scene = new Scene(root, width, height);
+        // Mac: a narrow window, as high as its content
+        boolean mac = com.finance.util.MacPage.active();
+        if (mac) {
+            width = com.finance.util.MacAuth.LOGIN_WIDTH;
+            height = 0;
+        }
+
+        Scene scene = new Scene(root, width, mac ? screenBounds.getHeight() * 0.40 : height);
         applyCSS(scene);
         // a theme with a taller login card would cut off the version line at the bottom: grow the window to fit it
         // (the title bar is part of the scene now, so its height is already in the preferred height)
@@ -116,7 +123,7 @@ public class FinanceApplication extends Application {
         // hide first so Windows repaints the window, no ghosted pixels
         primaryStage.hide();
         primaryStage.setMaximized(false);
-        primaryStage.setTitle("Daily Finance Management System");
+        primaryStage.setTitle(mac ? "DFMS" : "Daily Finance Management System");
         primaryStage.setScene(scene);
         primaryStage.setResizable(false);
         // clear the Dashboard minimum size, or Login grows to it after restore
@@ -141,6 +148,7 @@ public class FinanceApplication extends Application {
         Scene scene = new Scene(root, width, height);
         applyCSS(scene);
         primaryStage.hide();
+        primaryStage.setTitle("Daily Finance Management System");
         primaryStage.setScene(scene);
         primaryStage.setResizable(true);
         primaryStage.setMinWidth(screenBounds.getWidth() * 0.45);

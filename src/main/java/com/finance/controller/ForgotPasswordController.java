@@ -24,6 +24,9 @@ public class ForgotPasswordController {
     private VBox resetBox;
 
     @FXML
+    private javafx.scene.control.Button findAccountBtn;
+
+    @FXML
     private Label securityQuestionLabel;
 
     @FXML
@@ -44,6 +47,9 @@ public class ForgotPasswordController {
     public void initialize() {
         // the question label is bold and the question is typed by the user, it can be Bangla
         com.finance.util.BanglaFont.apply(securityQuestionLabel);
+        if (com.finance.util.MacPage.active()) {
+            com.finance.util.MacAuth.resetPassword((VBox) resetBox.getParent(), usernameField, findAccountBtn, resetBox);
+        }
     }
 
     @FXML

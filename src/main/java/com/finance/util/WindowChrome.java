@@ -1,5 +1,6 @@
 package com.finance.util;
 
+import com.finance.theme.ThemeManager;
 import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Cursor;
@@ -51,6 +52,19 @@ public final class WindowChrome {
         return new WindowChrome(stage, canMaximize).build(content);
     }
 
+    /** Like {@link #wrap}, for a window that already has the bar: a maximized window stays maximized. */
+    public static Parent rewrap(Stage stage, Parent oldRoot, Parent content) {
+        WindowChrome chrome = new WindowChrome(stage, true);
+        Parent root = chrome.build(content);
+        Object old = oldRoot.getProperties().get(WindowChrome.class);
+        if (old instanceof WindowChrome && ((WindowChrome) old).maximized) {
+            chrome.maximized = true;
+            chrome.restoreBounds = ((WindowChrome) old).restoreBounds;
+            chrome.maxIcon.setContent(RESTORE_ICON);
+        }
+        return root;
+    }
+
     private Parent build(Parent content) {
         HBox bar = new HBox(8);
         bar.setAlignment(Pos.CENTER_LEFT);
@@ -65,19 +79,30 @@ public final class WindowChrome {
         title.textProperty().bind(stage.titleProperty());
         title.getStyleClass().add("app-titlebar-title");
         Region spacer = new Region();
+        spacer.getStyleClass().add("title-spacer");
         HBox.setHgrow(spacer, Priority.ALWAYS);
         bar.getChildren().addAll(title, spacer);
 
         Button minBtn = button(new SVGPath(), "M0,5 L10,5", e -> stage.setIconified(true), false);
         minBtn.getStyleClass().add("tb-min");
-        bar.getChildren().add(minBtn);
+        Button maxBtn = null;
         if (canMaximize) {
             maxIcon = new SVGPath();
-            Button maxBtn = button(maxIcon, MAX_ICON, e -> toggleMaximize(), false);
+            maxBtn = button(maxIcon, MAX_ICON, e -> toggleMaximize(), false);
             maxBtn.getStyleClass().add("tb-max");
-            bar.getChildren().add(maxBtn);
         }
-        bar.getChildren().add(button(new SVGPath(), "M0,0 L10,10 M10,0 L0,10", e -> stage.close(), true));
+        Button closeBtn = button(new SVGPath(), "M0,0 L10,10 M10,0 L0,10", e -> stage.close(), true);
+        // Mac theme: traffic lights at the left (close, minimize, maximize); the others: at the right
+        boolean left = ThemeManager.getCurrent() == ThemeManager.Theme.MAC;
+        java.util.List<Button> buttons = new java.util.ArrayList<>();
+        if (left) buttons.add(closeBtn);
+        buttons.add(minBtn);
+        if (maxBtn != null) buttons.add(maxBtn);
+        if (left) centreTitle(bar, buttons);
+        else {
+            bar.getChildren().addAll(buttons);
+            bar.getChildren().add(closeBtn);
+        }
 
         bar.setOnMousePressed(e -> {
             dragOffsetX = e.getScreenX() - stage.getX();
@@ -101,7 +126,24 @@ public final class WindowChrome {
         root.setTop(bar);
         root.getStyleClass().add("app-window");
         installEdgeResize(root);
+        root.getProperties().put(WindowChrome.class, this);
         return root;
+    }
+
+    /** Mac theme: buttons at the left, logo and title in the middle of the window. */
+    private static void centreTitle(HBox bar, java.util.List<Button> buttons) {
+        java.util.List<javafx.scene.Node> heading = new java.util.ArrayList<>(bar.getChildren());
+        heading.removeIf(n -> n.getStyleClass().contains("title-spacer"));
+        HBox lights = new HBox(8);
+        lights.setAlignment(Pos.CENTER_LEFT);
+        lights.getChildren().addAll(buttons);
+        Region before = new Region(), after = new Region(), balance = new Region();
+        HBox.setHgrow(before, Priority.ALWAYS);
+        HBox.setHgrow(after, Priority.ALWAYS);
+        balance.minWidthProperty().bind(lights.widthProperty()); // same room on the right, so the middle is the middle
+        bar.getChildren().setAll(lights, before);
+        bar.getChildren().addAll(heading);
+        bar.getChildren().addAll(after, balance);
     }
 
     private static final String MAX_ICON = "M0,0 H10 V10 H0 Z";

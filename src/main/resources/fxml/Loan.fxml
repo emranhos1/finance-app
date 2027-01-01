@@ -4,7 +4,7 @@
 <?import javafx.scene.layout.*?>
 
 <VBox xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.finance.controller.LoanController"
+      fx:controller="com.finance.controller.LoanController" fx:id="loanTabRoot"
       spacing="5" style="-fx-padding: 8;">
 
 
@@ -191,7 +191,7 @@
                 </VBox>
 
                 <VBox spacing="5" HBox.hgrow="ALWAYS">
-                <TableView fx:id="personsTable" VBox.vgrow="ALWAYS">
+                <TableView fx:id="personsTable" styleClass="fifteen-rows">
                     <columns>
                         <TableColumn fx:id="personListNameColumn" text="Name" prefWidth="180"/>
                         <TableColumn fx:id="personListNoteColumn" text="Note" minWidth="200"/>

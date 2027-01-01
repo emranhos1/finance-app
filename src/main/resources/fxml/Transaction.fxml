@@ -5,7 +5,7 @@
 <?import javafx.scene.layout.*?>
 
 <VBox xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.finance.controller.TransactionController"
+      fx:controller="com.finance.controller.TransactionController" fx:id="txnTabRoot"
       spacing="5" style="-fx-padding: 8;">
 
     <TabPane VBox.vgrow="ALWAYS">
@@ -38,7 +38,7 @@
                     <TextField fx:id="amountField" promptText="0.00" maxWidth="Infinity"/>
 
                     <Label text="Note"/>
-                    <TextArea fx:id="noteArea" prefRowCount="1" prefHeight="38" minHeight="38" wrapText="true" maxWidth="Infinity"/>
+                    <TextArea fx:id="noteArea" prefRowCount="2" prefHeight="54" minHeight="54" wrapText="true" maxWidth="Infinity"/>
 
                     <!-- Interest Fund: Interest on an INCOME, Donation on an EXPENSE (text set by the controller) -->
                     <CheckBox fx:id="fundCheck" visible="false" managed="false" wrapText="true" maxWidth="Infinity"/>
@@ -64,6 +64,7 @@
                         <ComboBox fx:id="typeFilterComboBox" prefWidth="140" minWidth="110" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
                         <Button text="Clear" onAction="#handleClearFilters" styleClass="btn-secondary, btn-reset"/>
                     </HBox>
+                    <!-- Download Template and Import CSV are hidden for now (owner, 2026-12-24); uncomment to bring them back
                     <HBox spacing="14" alignment="CENTER_RIGHT">
                         <Button text="Download Template" onAction="#handleDownloadImportTemplate" styleClass="btn-link"/>
                         <Button fx:id="importCsvBtn" text="Import CSV" onAction="#handleImportTransactionsCSV" styleClass="btn-link">
@@ -72,9 +73,10 @@
                             </tooltip>
                         </Button>
                     </HBox>
+                    -->
                     </VBox>
 
-                    <TableView fx:id="transactionsTable" VBox.vgrow="ALWAYS">
+                    <TableView fx:id="transactionsTable" styleClass="fifteen-rows">
                         <columns>
                             <!-- widths are set in TransactionController.fitColumns (share of the table width) -->
                             <TableColumn fx:id="dateColumn"     text="Date"/>
@@ -121,14 +123,25 @@
                     </HBox>
                 </VBox>
 
-                <TableView fx:id="categoriesTable" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
+                <VBox spacing="5" HBox.hgrow="ALWAYS">
+                <TableView fx:id="categoriesTable" styleClass="fifteen-rows">
                     <columns>
-                        <TableColumn fx:id="catIdColumn"   text="ID"   prefWidth="60"/>
+                        <TableColumn fx:id="catIdColumn"   text="SL"   prefWidth="60"/>
                         <TableColumn fx:id="catNameColumn" text="Name" prefWidth="180"/>
                         <TableColumn fx:id="catTypeColumn" text="Type" prefWidth="100"/>
                     </columns>
                     <placeholder><Label text="No categories yet. Add some!"/></placeholder>
                 </TableView>
+
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <Button fx:id="catPrevPageBtn" text="◀ Prev" styleClass="btn-secondary, btn-pager"/>
+                    <Label fx:id="catPageLabel" text="Page 1 of 1"/>
+                    <Button fx:id="catNextPageBtn" text="Next ▶" styleClass="btn-secondary, btn-pager"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="Rows per page:"/>
+                    <ComboBox fx:id="catPageSizeComboBox" prefWidth="80"/>
+                </HBox>
+                </VBox>
 
             </HBox>
             </ScrollPane>

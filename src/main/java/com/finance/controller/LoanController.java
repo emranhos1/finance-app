@@ -80,6 +80,7 @@ public class LoanController {
 
     @FXML private TextField personNameField;
     @FXML private TextArea personNoteArea;
+    @FXML private Button saveLoanBtn;
     @FXML private Button addPersonBtn;
     @FXML private VBox personEditButtons;
     @FXML private ComboBox<LoanPerson> mergeTargetComboBox;
@@ -116,6 +117,136 @@ public class LoanController {
     private Loan selectedLoan = null;
     private LoanPerson selectedPersonForEdit = null;
 
+    /** Loan.fxml's root; a layout may leave it out. */
+    @FXML private VBox loanTabRoot;
+
+    /** N19: "+" beside the Person list, and "Back to Loan" under the loan account form, jump between the two tabs. */
+    private void addTabShortcuts() {
+        TabPane tabs = innerTabs();
+        if (tabs == null) return;
+
+        javafx.scene.layout.GridPane grid = (javafx.scene.layout.GridPane) personComboBox.getParent();
+        Button plus = new Button("+");
+        plus.getStyleClass().addAll("btn-secondary", "cat-plus");
+        plus.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        plus.minHeightProperty().bind(personComboBox.heightProperty());
+        plus.prefHeightProperty().bind(personComboBox.heightProperty());
+        plus.setTooltip(new Tooltip("Add a loan account"));
+        plus.setOnAction(e -> tabs.getSelectionModel().select(1));
+        grid.getChildren().remove(personComboBox);
+        javafx.scene.layout.HBox.setHgrow(personComboBox, javafx.scene.layout.Priority.ALWAYS);
+        javafx.scene.layout.HBox row = new javafx.scene.layout.HBox(4, personComboBox, plus);
+        row.setMinWidth(0);
+        grid.add(row, 0, 1);
+
+        Button back = new Button("Back to Loan");
+        back.getStyleClass().add("btn-secondary");
+        back.setMaxWidth(Double.MAX_VALUE);
+        back.setOnAction(e -> tabs.getSelectionModel().select(0));
+        ((VBox) personNameField.getParent()).getChildren().add(back);
+    }
+
+    private TabPane innerTabs() {
+        if (loanTabRoot == null) return null;
+        for (javafx.scene.Node child : loanTabRoot.getChildren()) {
+            if (child instanceof TabPane) return (TabPane) child;
+        }
+        return null;
+    }
+
+    /** Mac theme only (4.6): the same page design as Transaction. */
+    private void applyMacLook() {
+        TabPane tabs = innerTabs();
+        if (!com.finance.util.MacPage.active() || tabs == null) return;
+        loanTabRoot.getStyleClass().add("mac-page");
+        loanTabRoot.setStyle("-fx-padding: 0;");
+        for (Tab tab : tabs.getTabs()) {
+            javafx.scene.Node content = tab.getContent();
+            if (content instanceof ScrollPane) content = ((ScrollPane) content).getContent();
+            content.setStyle("-fx-padding: 0 3 0 0;");
+        }
+        com.finance.util.MacPage.lowerButtons(saveLoanBtn, addPersonBtn, personEditButtons);
+
+        // Loans: the same narrow form card as the other pages, so the side-by-side fields go one under another
+        oneColumn(addLoanBox);
+        // "Type" and its two choices share one line
+        javafx.scene.layout.HBox types = (javafx.scene.layout.HBox) lentRadio.getParent();
+        Label typeLabel = (Label) addLoanBox.getChildren().remove(addLoanBox.getChildren().indexOf(types) - 1);
+        typeLabel.getStyleClass().add("filter-title");
+        typeLabel.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        types.getChildren().add(0, typeLabel);
+        types.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        types.setSpacing(10);
+        VBox.setMargin(types, new Insets(7, 0, 0, 0));
+        // the balance line takes no room until an account is picked
+        accountBalanceLabel.managedProperty().bind(accountBalanceLabel.textProperty().isNotEmpty());
+        // "Save Repayment" gets its own line; three buttons do not fit in the narrow card
+        javafx.scene.layout.HBox repayButtons = (javafx.scene.layout.HBox)
+                repaymentBox.getChildren().get(repaymentBox.getChildren().size() - 1);
+        Button saveRepayment = (Button) repayButtons.getChildren().remove(0);
+        repaymentBox.getChildren().add(repaymentBox.getChildren().size() - 1, saveRepayment);
+        javafx.scene.layout.HBox page = (javafx.scene.layout.HBox) tabs.getTabs().get(0).getContent();
+        for (javafx.scene.Node child : page.getChildren()) {
+            if (child instanceof ScrollPane) {
+                ScrollPane scroll = (ScrollPane) child;
+                scroll.setPrefWidth(252);
+                scroll.setMinWidth(252);
+                scroll.setFitToHeight(true); // the form card ends level with the history card
+            } else {
+                child.getStyleClass().add("plain-column"); // no card around the two cards
+            }
+        }
+
+        // Persons and History: title + table + paging in one card each
+        tableCard(personsSummaryTable);
+        tableCard(loansTable);
+        noteColumn.setMinWidth(40);
+        dateColumn.setMinWidth(100);    // the whole dd-MM-yyyy
+        dueDateColumn.setMinWidth(100);
+        com.finance.util.MacPage.shareWidth(personsSummaryTable, 18, new double[]{1.4, 1.1, .8, 1, 1},
+                summaryPersonColumn, summaryNetColumn, summaryOpenColumn, summaryLentColumn, summaryBorrowedColumn);
+        com.finance.util.MacPage.shareWidth(loansTable, 18, new double[]{1.15, .9, 1, 1, .9, 1.15, 1.2},
+                dateColumn, typeColumn, principalColumn, remainingColumn, statusColumn, dueDateColumn, noteColumn);
+        com.finance.util.RowDetails.install(personsSummaryTable, 0, p -> true);
+        com.finance.util.RowDetails.install(loansTable, 0, l -> true);
+
+        // Loan Accounts
+        personListNoteColumn.setMinWidth(40);
+        com.finance.util.MacPage.name(personListNameColumn);
+        com.finance.util.MacPage.shareWidth(personsTable, 18, new double[]{1, 2},
+                personListNameColumn, personListNoteColumn);
+        com.finance.util.RowDetails.install(personsTable, 0, p -> true);
+        com.finance.util.MacPage.endFormAt(personNameField, (VBox) personsTable.getParent());
+        com.finance.util.MacPage.card(personsTable);
+    }
+
+    /** Replaces each two-column grid of the box by its nodes in a single column: left column first. */
+    private static void oneColumn(VBox box) {
+        for (javafx.scene.Node child : new ArrayList<>(box.getChildren())) {
+            if (!(child instanceof javafx.scene.layout.GridPane)) continue;
+            javafx.scene.layout.GridPane grid = (javafx.scene.layout.GridPane) child;
+            List<javafx.scene.Node> cells = new ArrayList<>(grid.getChildren());
+            cells.sort(java.util.Comparator
+                    .<javafx.scene.Node>comparingInt(n -> index(javafx.scene.layout.GridPane.getColumnIndex(n)))
+                    .thenComparingInt(n -> index(javafx.scene.layout.GridPane.getRowIndex(n))));
+            int at = box.getChildren().indexOf(grid);
+            grid.getChildren().clear();
+            box.getChildren().remove(at);
+            box.getChildren().addAll(at, cells);
+        }
+    }
+
+    private static int index(Integer gridIndex) {
+        return gridIndex == null ? 0 : gridIndex;
+    }
+
+    /** Title, table and paging row of one Loans list become a card that shares the height. */
+    private static void tableCard(TableView<?> table) {
+        VBox column = (VBox) table.getParent();
+        com.finance.util.MacPage.card(table, column.getChildren().get(0));
+        VBox.setVgrow(table.getParent(), javafx.scene.layout.Priority.ALWAYS);
+    }
+
     @FXML
     public void initialize() {
         com.finance.util.BanglaFont.apply(historyTitleLabel);   // bold title with the person's name, which can be Bangla
@@ -128,6 +259,8 @@ public class LoanController {
         setupPersonsTable();
         setupPagers();
         setupSummaries();
+        addTabShortcuts();
+        applyMacLook();
 
         loadAccounts();
         loadTransferTypes();
@@ -148,6 +281,7 @@ public class LoanController {
                 historyPageLabel, historyPrevPageBtn, historyNextPageBtn);
         personsPager = new com.finance.util.TablePager<>(personsTable, personsPageSizeComboBox,
                 personsPageLabel, personsPrevPageBtn, personsNextPageBtn);
+        if (personsPageSizeComboBox != null) personsPageSizeComboBox.setValue(15);
     }
 
     /** Net remaining of all people and the number of people; worked out from the rows the tables hold, no new query. */
@@ -239,8 +373,10 @@ public class LoanController {
 
     private void setupHistoryTable() {
         dateColumn.setCellValueFactory(new PropertyValueFactory<>("loanDate"));
+        com.finance.util.UiFormat.dateColumn(dateColumn);
         principalColumn.setCellValueFactory(new PropertyValueFactory<>("principalAmount"));
         dueDateColumn.setCellValueFactory(new PropertyValueFactory<>("dueDate"));
+        com.finance.util.UiFormat.dateColumn(dueDateColumn);
         noteColumn.setCellValueFactory(new PropertyValueFactory<>("note"));
 
         typeColumn.setCellValueFactory(cd -> new SimpleStringProperty(typeLabel(cd.getValue())));

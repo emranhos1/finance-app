@@ -81,6 +81,31 @@ public class InterestFundController {
     private TablePager<Transaction> donationPager;
     private Map<Long, String> accountNames = new HashMap<>();
 
+    /** InterestFund.fxml's page box; a layout may leave it out. */
+    @FXML private VBox fundPage;
+
+    /** Mac theme only (4.7): each list is one card with its paging row and buttons, like the other pages. */
+    private void applyMacLook() {
+        if (!com.finance.util.MacPage.active() || fundPage == null) return;
+        fundPage.getStyleClass().add("mac-page");
+        fundPage.setStyle("-fx-padding: 0 3 0 0;");
+        fundPage.setSpacing(8);
+        ((HBox) totalInterestLabel.getParent().getParent()).setSpacing(8);
+        for (TableView<Transaction> table : List.of(interestTable, donationTable)) {
+            VBox card = (VBox) table.getParent();
+            card.getStyleClass().remove("form-pane"); // that is the narrow form of the other pages
+            card.getStyleClass().add("table-card");
+            com.finance.util.RowDetails.install(table, 0, row -> true);
+        }
+        interestDateColumn.setMinWidth(100); // the whole dd-MM-yyyy
+        donationDateColumn.setMinWidth(100);
+        double[] weights = {1, 1.3, 1, 1.4};
+        com.finance.util.MacPage.shareWidth(interestTable, 18, weights,
+                interestDateColumn, interestAccountColumn, interestAmountColumn, interestNoteColumn);
+        com.finance.util.MacPage.shareWidth(donationTable, 18, weights,
+                donationDateColumn, donationAccountColumn, donationAmountColumn, donationNoteColumn);
+    }
+
     @FXML
     public void initialize() {
         setupTable(interestDateColumn, interestAccountColumn, interestAmountColumn, interestNoteColumn, true);
@@ -91,6 +116,7 @@ public class InterestFundController {
                 donationPrevPageBtn, donationNextPageBtn);
         interestPageSizeComboBox.setValue(10);
         donationPageSizeComboBox.setValue(10);
+        applyMacLook();
         removeInterestBtn.disableProperty().bind(interestTable.getSelectionModel().selectedItemProperty().isNull());
         removeDonationBtn.disableProperty().bind(donationTable.getSelectionModel().selectedItemProperty().isNull());
         load();
@@ -99,7 +125,8 @@ public class InterestFundController {
     private void setupTable(TableColumn<Transaction, String> date, TableColumn<Transaction, String> account,
                             TableColumn<Transaction, BigDecimal> amount, TableColumn<Transaction, String> note,
                             boolean income) {
-        date.setCellValueFactory(cd -> new SimpleStringProperty(String.valueOf(cd.getValue().getDate())));
+        date.setCellValueFactory(cd -> new SimpleStringProperty(com.finance.util.UiFormat.date(cd.getValue().getDate())));
+        date.setComparator(com.finance.util.UiFormat.DATE_TEXT_ORDER);
         account.setCellValueFactory(cd -> {
             Long id = income ? cd.getValue().getToAccountId() : cd.getValue().getFromAccountId();
             return new SimpleStringProperty(id == null ? "" : accountNames.getOrDefault(id, ""));
@@ -200,9 +227,8 @@ public class InterestFundController {
         Button nextBtn = new Button("Next ▶");
         nextBtn.getStyleClass().addAll("btn-secondary", "btn-pager");
         Label pageLabel = new Label();
-        ComboBox<Integer> sizeBox = new ComboBox<>(FXCollections.observableArrayList(5, 10, 20, 50, 100));
-        sizeBox.setValue(10);
-        sizeBox.setPrefWidth(80);
+        ComboBox<Integer> sizeBox = new ComboBox<>();
+        com.finance.util.TablePager.setupSizeBox(sizeBox, 10);
         Runnable fill = () -> {
             LocalDate from = dateFilter.getStart();
             LocalDate to = dateFilter.getEnd();
@@ -220,7 +246,7 @@ public class InterestFundController {
             for (Transaction t : shown.subList(page[0] * size, Math.min(shown.size(), (page[0] + 1) * size))) {
                 String note = t.getNote() == null || t.getNote().isBlank() ? "" : "  -  " + t.getNote();
                 Long accId = income ? t.getToAccountId() : t.getFromAccountId();
-                CheckBox box = new CheckBox(t.getDate() + "  " + accountNames.getOrDefault(accId, "") + "  "
+                CheckBox box = new CheckBox(com.finance.util.UiFormat.date(t.getDate()) + "  " + accountNames.getOrDefault(accId, "") + "  "
                         + UiFormat.money(t.getAmount()) + note);
                 box.setSelected(ticked.contains(t));
                 box.selectedProperty().addListener((o, was, now) -> { if (now) ticked.add(t); else ticked.remove(t); });

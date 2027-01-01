@@ -47,6 +47,35 @@ public final class UiFormat {
         return CURRENCY + " " + number(value);
     }
 
+    /** The one date format of every table: 27-12-2026. */
+    public static final java.time.format.DateTimeFormatter TABLE_DATE =
+            java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy", Locale.ENGLISH);
+
+    public static String date(java.time.LocalDate value) {
+        return value == null ? "" : value.format(TABLE_DATE);
+    }
+
+    /** A LocalDate column shown as dd-MM-yyyy; it still sorts by the real date. */
+    public static <S> void dateColumn(TableColumn<S, java.time.LocalDate> column) {
+        column.setCellFactory(col -> new TableCell<S, java.time.LocalDate>() {
+            @Override
+            protected void updateItem(java.time.LocalDate item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty ? null : date(item));
+            }
+        });
+    }
+
+    /** For a text column that holds a dd-MM-yyyy date (maybe with something around it): sorts by year, month, day. */
+    public static final java.util.Comparator<String> DATE_TEXT_ORDER =
+            java.util.Comparator.comparing(UiFormat::dateSortKey);
+
+    private static String dateSortKey(String text) {
+        if (text == null) return "";
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d\\d)-(\\d\\d)-(\\d{4})").matcher(text);
+        return m.find() ? m.group(3) + m.group(2) + m.group(1) : "";
+    }
+
     /** Tone by sign: positive = POS, negative = NEG, zero = NEUTRAL. */
     public static Tone sign(BigDecimal v) {
         if (v == null) return Tone.NEUTRAL;
@@ -75,11 +104,10 @@ public final class UiFormat {
                 }
                 S row = getTableRow() == null ? null : getTableRow().getItem();
                 setText(number(item));
-                setAlignment(Pos.CENTER_RIGHT);
                 applyTone(this, tone == null ? Tone.NEUTRAL : tone.apply(row, item));
             }
         });
-        column.setStyle("-fx-alignment: CENTER-RIGHT;");
+        column.getStyleClass().add("num-column");
     }
 
     /** Neutral (uncoloured) right-aligned amount column. */
@@ -100,16 +128,15 @@ public final class UiFormat {
                 }
                 S row = getTableRow() == null ? null : getTableRow().getItem();
                 setText(item);
-                setAlignment(Pos.CENTER_RIGHT);
                 applyTone(this, tone == null || row == null ? Tone.NEUTRAL : tone.apply(row));
             }
         });
-        column.setStyle("-fx-alignment: CENTER-RIGHT;");
+        column.getStyleClass().add("num-column");
     }
 
     /** Right-aligned integer column (counts). */
     public static <S> void countColumn(TableColumn<S, Number> column) {
-        column.setStyle("-fx-alignment: CENTER-RIGHT;");
+        column.getStyleClass().add("num-column");
     }
 
     /**
@@ -177,7 +204,7 @@ public final class UiFormat {
     public static String loanStatusLabel(String status) {
         if ("SETTLED".equalsIgnoreCase(status)) {
             String id = themeId();
-            return "emerald".equals(id) || "paper".equals(id) ? "Closed" : "Settled";
+            return "emerald".equals(id) || "mac".equals(id) || "paper".equals(id) ? "Closed" : "Settled";
         }
         if ("PARTIAL".equalsIgnoreCase(status)) return "midnight".equals(themeId()) ? "Partial" : "Open";
         return capitalize(status);
