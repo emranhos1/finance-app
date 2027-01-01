@@ -5,7 +5,7 @@
 
 <VBox xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.finance.controller.AccountsController"
-      spacing="10" styleClass="content-pane, acc-page">
+      spacing="10" styleClass="content-pane, acc-page, mac-page">
 
     <TabPane styleClass="line-tabs" VBox.vgrow="ALWAYS">
 
@@ -56,11 +56,11 @@
                 </VBox>
 
                 <VBox spacing="5" HBox.hgrow="ALWAYS">
-                <TableView fx:id="accountsTable" VBox.vgrow="ALWAYS" minHeight="200">
+                <TableView fx:id="accountsTable" styleClass="ten-rows">
                     <columns>
-                        <TableColumn fx:id="idColumn"      text="ID"      prefWidth="50"/>
+                        <TableColumn fx:id="idColumn"      text="SL"      prefWidth="50"/>
                         <TableColumn fx:id="nameColumn"    text="Name"    prefWidth="150"/>
-                        <TableColumn fx:id="typeColumn"    text="Type"    prefWidth="90"/>
+                        <TableColumn fx:id="typeColumn"    text="Type"    prefWidth="125"/>
                         <TableColumn fx:id="balanceColumn" text="Balance" prefWidth="110"/>
                         <TableColumn fx:id="maturityColumn"    text="Maturity Date" prefWidth="110"/>
                         <TableColumn fx:id="installmentColumn" text="Installment"   prefWidth="100"/>
@@ -81,11 +81,11 @@
                 <!-- divider between the open and the closed accounts -->
                 <Separator/>
 
-                <TableView fx:id="closedAccountsTable" VBox.vgrow="ALWAYS" minHeight="150">
+                <TableView fx:id="closedAccountsTable" styleClass="five-rows">
                     <columns>
-                        <TableColumn fx:id="closedIdColumn"      text="ID"      prefWidth="50"/>
+                        <TableColumn fx:id="closedIdColumn"      text="SL"      prefWidth="50"/>
                         <TableColumn fx:id="closedNameColumn"    text="Name"    prefWidth="150"/>
-                        <TableColumn fx:id="closedTypeColumn"    text="Type"    prefWidth="90"/>
+                        <TableColumn fx:id="closedTypeColumn"    text="Type"    prefWidth="125"/>
                         <TableColumn fx:id="closedBalanceColumn" text="Balance" prefWidth="110"/>
                         <TableColumn fx:id="closedMaturityColumn"    text="Maturity Date" prefWidth="110"/>
                         <TableColumn fx:id="closedInstallmentColumn" text="Installment"   prefWidth="100"/>
@@ -127,9 +127,9 @@
                 </VBox>
 
                 <VBox spacing="5" HBox.hgrow="ALWAYS">
-                <TableView fx:id="typesTable" VBox.vgrow="ALWAYS">
+                <TableView fx:id="typesTable" styleClass="fifteen-rows">
                     <columns>
-                        <TableColumn fx:id="typeIdColumn"   text="ID"   prefWidth="60"/>
+                        <TableColumn fx:id="typeIdColumn"   text="SL"   prefWidth="60"/>
                         <TableColumn fx:id="typeNameColumn" text="Name" prefWidth="240"/>
                         <TableColumn fx:id="typeMaturityColumn" text="Maturity" prefWidth="90"/>
                     </columns>

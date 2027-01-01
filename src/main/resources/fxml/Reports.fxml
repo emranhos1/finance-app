@@ -8,7 +8,7 @@
 <ScrollPane xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.finance.controller.ReportsController"
             fitToWidth="true" styleClass="dash-scroll">
-<VBox spacing="5" styleClass="rep-page" style="-fx-padding: 8;">
+<VBox fx:id="reportPage" spacing="5" styleClass="rep-page" style="-fx-padding: 8;">
 
     <!-- page-wide filters, every section reloads when one changes -->
     <HBox spacing="8" style="-fx-alignment: CENTER-LEFT;">

@@ -44,9 +44,12 @@ public final class DialogChrome {
     }
 
     public static void apply(Dialog<?> dialog) {
-        dialog.initStyle(StageStyle.UNDECORATED);
+        // Mac: a sheet with round corners (mac.css), so the window itself must be see-through behind the corners
+        boolean mac = com.finance.theme.ThemeManager.getCurrent() == com.finance.theme.ThemeManager.Theme.MAC;
+        dialog.initStyle(mac ? StageStyle.TRANSPARENT : StageStyle.UNDECORATED);
         DialogPane pane = dialog.getDialogPane();
         pane.getStyleClass().add("app-window");
+        if (mac) pane.getScene().setFill(javafx.scene.paint.Color.TRANSPARENT);
 
         HBox bar = new HBox(8);
         bar.setAlignment(Pos.CENTER_LEFT);
@@ -60,8 +63,15 @@ public final class DialogChrome {
         title.getStyleClass().add("app-titlebar-title");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        bar.getChildren().addAll(title, spacer,
-                WindowChrome.button(new SVGPath(), "M0,0 L10,10 M10,0 L0,10", e -> dialog.close(), true));
+        bar.getChildren().addAll(title, spacer);
+        javafx.scene.control.Button closeBtn =
+                WindowChrome.button(new SVGPath(), "M0,0 L10,10 M10,0 L0,10", e -> dialog.close(), true);
+        // same side as the main windows (WindowChrome): left in the Mac theme, right in the others
+        if (mac) {
+            bar.getChildren().add(0, closeBtn);
+        } else {
+            bar.getChildren().add(closeBtn);
+        }
 
         // drag the dialog by its bar (the stage exists once the dialog is shown)
         double[] offset = new double[2];

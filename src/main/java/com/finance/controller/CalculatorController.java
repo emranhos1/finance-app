@@ -34,7 +34,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class CalculatorController {
 
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DATE_FMT = com.finance.util.UiFormat.TABLE_DATE;
 
     private final SessionContext sessionContext;
     private final TransactionService transactionService;
@@ -90,9 +90,56 @@ public class CalculatorController {
 
     private List<Transaction> transactionsInRange = new ArrayList<>();
 
+    /** Calculator.fxml's root; a layout may leave it out. */
+    @FXML private javafx.scene.layout.VBox calcPage;
+
+    /** Mac theme only (4.8): the choices in a narrow form card on the left, the list and total in a card beside it. */
+    private void applyMacLook() {
+        if (!com.finance.util.MacPage.active() || calcPage == null) return;
+        calcPage.getStyleClass().add("mac-page");
+        calcPage.setStyle("-fx-padding: 10 8 2 8;");
+
+        javafx.scene.layout.VBox all = (javafx.scene.layout.VBox) entryTableView.getParent();
+        javafx.scene.Node about = all.getChildren().get(0);
+        javafx.scene.Node buttons = removeSelectedBtn.getParent();
+        javafx.scene.Node total = totalLabel.getParent();
+        about.getStyleClass().setAll("label", "hint-label");
+
+        javafx.scene.layout.VBox form = new javafx.scene.layout.VBox(4);
+        form.getStyleClass().add("form-pane");
+        for (javafx.scene.control.Control field : new javafx.scene.control.Control[]{
+                startDatePicker, endDatePicker, categoryComboBox, addBtn, subtractBtn}) {
+            field.setMaxWidth(Double.MAX_VALUE);
+        }
+        categoryComboBox.setPrefWidth(0);
+        form.getChildren().addAll(new javafx.scene.control.Label("From"), startDatePicker,
+                new javafx.scene.control.Label("To"), endDatePicker,
+                new javafx.scene.control.Label("Category"), categoryComboBox,
+                addBtn, subtractBtn, errorLabel, about);
+        errorLabel.setWrapText(true);
+        com.finance.util.MacPage.lowerButtons(addBtn);
+        javafx.scene.layout.VBox.setMargin(about, new javafx.geometry.Insets(14, 0, 0, 0));
+
+        javafx.scene.layout.VBox list = new javafx.scene.layout.VBox(8, entryTableView, buttons, total);
+        list.getStyleClass().add("table-card");
+        javafx.scene.layout.VBox.setVgrow(entryTableView, javafx.scene.layout.Priority.ALWAYS);
+        javafx.scene.layout.HBox.setHgrow(list, javafx.scene.layout.Priority.ALWAYS);
+
+        javafx.scene.layout.HBox page = new javafx.scene.layout.HBox(8, form, list);
+        javafx.scene.layout.VBox.setVgrow(page, javafx.scene.layout.Priority.ALWAYS);
+        calcPage.getChildren().setAll(page);
+
+        dateColumn.setMinWidth(100); // the whole dd-MM-yyyy
+        com.finance.util.MacPage.shareWidth(entryTableView, 18, new double[]{1, 1.3, 1.8, .7, 1.1},
+                dateColumn, categoryColumn, noteColumn, typeColumn, amountColumn);
+        com.finance.util.RowDetails.install(entryTableView, 0, row -> true);
+    }
+
     @FXML
     public void initialize() {
         dateColumn.setCellValueFactory(new PropertyValueFactory<>("dateText"));
+        dateColumn.setComparator(com.finance.util.UiFormat.DATE_TEXT_ORDER);
+        applyMacLook();
         categoryColumn.setCellValueFactory(new PropertyValueFactory<>("category"));
         noteColumn.setCellValueFactory(new PropertyValueFactory<>("note"));
         typeColumn.setCellValueFactory(new PropertyValueFactory<>("typeText"));

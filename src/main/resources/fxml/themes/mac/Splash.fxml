@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
+<?import javafx.scene.shape.Rectangle?>
+
+<!-- Mac theme splash (design "Splash A, Teal gradient"). The root is larger than the 500x350 card to leave room for its shadow. -->
+<StackPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+           styleClass="splash-root,mac-splash" prefWidth="560" prefHeight="410">
+    <VBox alignment="CENTER" styleClass="mac-splash-card" minWidth="500" minHeight="350" maxWidth="500" maxHeight="350">
+        <!-- white badge with the logo (64-unit drawing scaled to 92) -->
+        <StackPane minWidth="104" minHeight="104" maxWidth="104" maxHeight="104">
+            <Circle radius="52" styleClass="mac-splash-ring" />
+            <Pane minWidth="92" minHeight="92" maxWidth="92" maxHeight="92">
+                <Circle centerX="46" centerY="46" radius="46" styleClass="mac-splash-badge" />
+                <Rectangle x="23" y="51.75" width="11.5" height="20.125" arcWidth="5.75" arcHeight="5.75" styleClass="mac-splash-bar-low" />
+                <Rectangle x="40.25" y="40.25" width="11.5" height="31.625" arcWidth="5.75" arcHeight="5.75" styleClass="mac-splash-bar-mid" />
+                <Rectangle x="57.5" y="23" width="11.5" height="48.875" arcWidth="5.75" arcHeight="5.75" styleClass="mac-splash-bar-high" />
+            </Pane>
+        </StackPane>
+        <Label text="Daily Finance Management System" styleClass="mac-splash-title">
+            <VBox.margin><javafx.geometry.Insets top="22" /></VBox.margin>
+        </Label>
+        <Label text="Simple. Secure. Smart Finance." styleClass="mac-splash-text">
+            <VBox.margin><javafx.geometry.Insets top="6" /></VBox.margin>
+        </Label>
+        <ProgressBar progress="-1" styleClass="mac-splash-progress">
+            <VBox.margin><javafx.geometry.Insets top="30" /></VBox.margin>
+        </ProgressBar>
+        <Label text="Loading, please wait..." styleClass="mac-splash-text" fx:id="statusLabel">
+            <VBox.margin><javafx.geometry.Insets top="10" /></VBox.margin>
+        </Label>
+    </VBox>
+</StackPane>

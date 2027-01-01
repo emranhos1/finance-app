@@ -11,9 +11,9 @@
 <ScrollPane xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.finance.controller.AdminPanelController"
             fitToWidth="true">
-<VBox spacing="8" styleClass="admin-page" style="-fx-padding: 8;">
+<VBox fx:id="adminPage" spacing="8" styleClass="admin-page" style="-fx-padding: 8;">
 
-    <Label text="Admin Panel - User Management" style="-fx-font-size: 18; -fx-font-weight: bold;"/>
+    <Label text="Admin Panel - User Management" styleClass="page-heading" style="-fx-font-size: 18; -fx-font-weight: bold;"/>
 
     <HBox spacing="10">
         <Button text="Activate User" onAction="#handleActivateUser" style="-fx-padding: 8;" styleClass="btn-primary"/>
@@ -29,7 +29,7 @@
         <TableView fx:id="usersTable" fixedCellSize="32" prefHeight="200" minHeight="200" maxHeight="200"
                    maxWidth="Infinity" GridPane.columnIndex="0" GridPane.rowIndex="0">
             <columns>
-                <TableColumn fx:id="idColumn" text="ID" prefWidth="50"/>
+                <TableColumn fx:id="idColumn" text="SL" prefWidth="50"/>
                 <TableColumn fx:id="usernameColumn" text="Username" prefWidth="200"/>
                 <TableColumn fx:id="roleColumn" text="Role" prefWidth="100"/>
                 <TableColumn fx:id="statusColumn" text="Status" prefWidth="100"/>

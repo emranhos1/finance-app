@@ -31,6 +31,13 @@ public class RegisterController {
     private TextField securityAnswerField;
 
     @FXML
+    public void initialize() {
+        if (com.finance.util.MacPage.active()) {
+            com.finance.util.MacAuth.register((javafx.scene.layout.VBox) usernameField.getParent());
+        }
+    }
+
+    @FXML
     public void handleRegister() {
         String username = usernameField.getText().trim();
         String password = passwordField.getText();

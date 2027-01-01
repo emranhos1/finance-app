@@ -19,7 +19,9 @@ public final class ThemeManager {
 
     public enum Theme {
         EMERALD("emerald", "Emerald", "Clean white cards on a deep green sidebar.",
-                "#14463a", "#216e59", "#ffffff", "#f3f8f6");
+                "#14463a", "#216e59", "#ffffff", "#f3f8f6"),
+        MAC("mac", "Mac", "Teal Mist colours: white cards beside a light sidebar.",
+                "#dbeceb", "#1b7f80", "#ffffff", "#f0f8f7");
 
         private final String id;
         private final String displayName;
