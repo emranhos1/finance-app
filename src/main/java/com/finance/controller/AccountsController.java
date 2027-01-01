@@ -1,5 +1,7 @@
 package com.finance.controller;
 
+import com.finance.util.MacPage;
+import com.finance.util.TablePager;
 import com.finance.context.SessionContext;
 import com.finance.entity.Account;
 import com.finance.entity.AccountType;
@@ -29,7 +31,7 @@ import java.util.Optional;
 @Controller
 @RequiredArgsConstructor
 public class AccountsController {
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd-MM-yyyy", Locale.ENGLISH);
     private final SessionContext sessionContext;
     private final AccountService accountService;
     private final AccountTypeService accountTypeService;
@@ -95,6 +97,7 @@ public class AccountsController {
         setupPagers();
         setupTypesTable();
         setupSummaries();
+        applyMacLook();
         loadAccountTypes();
         loadAccounts();
         resetAccountForm();
@@ -106,7 +109,11 @@ public class AccountsController {
                                     TableColumn<Account, String> type, TableColumn<Account, BigDecimal> balance,
                                     TableColumn<Account, String> maturity, TableColumn<Account, String> installment,
                                     TableColumn<Account, String> status) {
-        id.setCellValueFactory(new PropertyValueFactory<>("id"));
+        // SL: position of the row in its own list (open or closed), so it continues across pages; not the database id
+        id.setCellValueFactory(cd -> {
+            List<Account> list = Boolean.TRUE.equals(cd.getValue().getClosed()) ? closedAccounts : openAccounts;
+            return new javafx.beans.property.SimpleObjectProperty<>(list.indexOf(cd.getValue()) + 1L);
+        });
         name.setCellValueFactory(new PropertyValueFactory<>("name"));
         type.setCellValueFactory(cd ->
                 new SimpleStringProperty(cd.getValue().getAccountType().getName()));
@@ -187,6 +194,45 @@ public class AccountsController {
                 onAccountSelected(sel);
             }
         });
+    }
+
+    /** Mac theme only (4.2): columns fill the card, names bold, empty values grey, "Yes" as a chip. */
+    private void applyMacLook() {
+        if (!MacPage.active()) return;
+        accountsTable(accountsTable, idColumn, nameColumn, typeColumn, balanceColumn, maturityColumn,
+                installmentColumn, statusColumn, () -> MacPage.pageStart(openPage, openPageSizeComboBox));
+        if (closedAccountsTable != null) {
+            accountsTable(closedAccountsTable, closedIdColumn, closedNameColumn, closedTypeColumn, closedBalanceColumn,
+                    closedMaturityColumn, closedInstallmentColumn, closedStatusColumn,
+                    () -> MacPage.pageStart(closedPage, closedPageSizeComboBox));
+        }
+        MacPage.serial(typeIdColumn, () -> MacPage.pageStart(typesPage, typesPageSizeComboBox));
+        MacPage.name(typeNameColumn);
+        MacPage.shareWidth(typesTable, new double[]{1.6, 1}, typeNameColumn, typeMaturityColumn);
+        com.finance.util.UiFormat.chipColumn(typeMaturityColumn, v -> v,
+                v -> "Yes".equals(v) ? "chip-open" : "chip-none");
+        com.finance.util.RowDetails.install(typesTable);
+
+        MacPage.lowerButtons(accAddBtn, accEditButtons, typeAddBtn, typeEditButtons);
+        if (accountsTable.getParent() instanceof VBox) MacPage.endFormAt(nameField, (VBox) accountsTable.getParent());
+        if (typesTable.getParent() instanceof VBox) MacPage.endFormAt(typeNameField, (VBox) typesTable.getParent());
+        MacPage.card(accountsTable);
+        MacPage.card(closedAccountsTable);
+        MacPage.card(typesTable);
+    }
+
+    private static void accountsTable(TableView<Account> table, TableColumn<Account, Long> serial,
+                                      TableColumn<Account, String> name, TableColumn<Account, String> type,
+                                      TableColumn<Account, BigDecimal> balance, TableColumn<Account, String> maturity,
+                                      TableColumn<Account, String> installment, TableColumn<Account, String> status,
+                                      java.util.function.IntSupplier before) {
+        MacPage.serial(serial, before);
+        MacPage.name(name);
+        MacPage.muted(maturity, installment);
+        maturity.setText("Maturity");
+        MacPage.shareWidth(table, new double[]{1.8, 1.25, 1.1, 1.1, 1.05, 0.85},
+                name, type, balance, maturity, installment, status);
+        com.finance.util.RowDetails.install(table);
     }
 
     private static void show(javafx.scene.Node node, boolean on) {
@@ -278,7 +324,6 @@ public class AccountsController {
     }
 
     // ---- paging of the two account tables (the lists are small, so the pages are cut in memory) ----
-    private static final List<Integer> PAGE_SIZE_OPTIONS = java.util.Arrays.asList(5, 10, 20, 50, 100);
     private static final int DEFAULT_PAGE_SIZE = 5;
     private List<Account> openAccounts = new java.util.ArrayList<>();
     private List<Account> closedAccounts = new java.util.ArrayList<>();
@@ -313,18 +358,15 @@ public class AccountsController {
 
     private void setupPagers() {
         if (typesPageSizeComboBox != null) {
-            typesPageSizeComboBox.setItems(FXCollections.observableArrayList(PAGE_SIZE_OPTIONS));
-            typesPageSizeComboBox.setValue(DEFAULT_PAGE_SIZE);
+            TablePager.setupSizeBox(typesPageSizeComboBox, 15);
             typesPageSizeComboBox.setOnAction(e -> { typesPage = 0; renderTypesPage(); });
         }
         if (openPageSizeComboBox != null) {
-            openPageSizeComboBox.setItems(FXCollections.observableArrayList(PAGE_SIZE_OPTIONS));
-            openPageSizeComboBox.setValue(DEFAULT_PAGE_SIZE);
+            TablePager.setupSizeBox(openPageSizeComboBox, 10);
             openPageSizeComboBox.setOnAction(e -> { openPage = 0; renderOpenPage(); });
         }
         if (closedPageSizeComboBox != null) {
-            closedPageSizeComboBox.setItems(FXCollections.observableArrayList(PAGE_SIZE_OPTIONS));
-            closedPageSizeComboBox.setValue(DEFAULT_PAGE_SIZE);
+            TablePager.setupSizeBox(closedPageSizeComboBox, 5);
             closedPageSizeComboBox.setOnAction(e -> { closedPage = 0; renderClosedPage(); });
         }
     }
@@ -507,7 +549,9 @@ public class AccountsController {
     }
 
     private void setupTypesTable() {
-        typeIdColumn.setCellValueFactory(new PropertyValueFactory<>("id"));
+        // SL: position in the whole list, so it continues across pages; not the database id
+        typeIdColumn.setCellValueFactory(cd ->
+                new javafx.beans.property.SimpleObjectProperty<>(allTypes.indexOf(cd.getValue()) + 1L));
         typeNameColumn.setCellValueFactory(new PropertyValueFactory<>("name"));
         typeMaturityColumn.setCellValueFactory(cd ->
                 new SimpleStringProperty(Boolean.TRUE.equals(cd.getValue().getHasMaturity()) ? "Yes" : "—"));

@@ -6,7 +6,7 @@
 
 <VBox xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.finance.controller.TransferController"
-      spacing="5" style="-fx-padding: 8;">
+      fx:id="transferTabRoot" spacing="5" style="-fx-padding: 8;">
 
     <TabPane VBox.vgrow="ALWAYS">
 
@@ -58,7 +58,7 @@
                         <Button text="Clear" onAction="#handleClearFilters" styleClass="btn-secondary, btn-reset"/>
                     </HBox>
                     </VBox>
-                    <TableView fx:id="transfersTable" VBox.vgrow="ALWAYS">
+                    <TableView fx:id="transfersTable" styleClass="fifteen-rows">
                         <columns>
                             <TableColumn fx:id="dateColumn"         text="Date"          prefWidth="95"/>
                             <TableColumn fx:id="typeColumn"         text="Type"          prefWidth="80"/>
@@ -103,13 +103,24 @@
                     </HBox>
                 </VBox>
 
-                <TableView fx:id="typesTable" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
+                <VBox spacing="5" HBox.hgrow="ALWAYS">
+                <TableView fx:id="typesTable" styleClass="fifteen-rows">
                     <columns>
-                        <TableColumn fx:id="typeIdColumn"   text="ID"   prefWidth="60"/>
+                        <TableColumn fx:id="typeIdColumn"   text="SL"   prefWidth="60"/>
                         <TableColumn fx:id="typeNameColumn" text="Name" prefWidth="240"/>
                     </columns>
                     <placeholder><Label text="No transfer types yet. Add some!"/></placeholder>
                 </TableView>
+
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <Button fx:id="typesPrevPageBtn" text="◀ Prev" styleClass="btn-secondary, btn-pager"/>
+                    <Label fx:id="typesPageLabel" text="Page 1 of 1"/>
+                    <Button fx:id="typesNextPageBtn" text="Next ▶" styleClass="btn-secondary, btn-pager"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="Rows per page:"/>
+                    <ComboBox fx:id="typesPageSizeComboBox" prefWidth="80"/>
+                </HBox>
+                </VBox>
             </HBox>
             </ScrollPane>
         </Tab>

@@ -89,6 +89,10 @@ public class DashboardController {
     @FXML private Button updateBtn;
     @FXML private javafx.scene.control.ProgressBar updateProgressBar;
     private javafx.animation.Timeline updateBlink;
+    /** Toolbar above the page (Mac layout only); reset in reloadShell so a layout without it does not keep old nodes. */
+    @FXML private BorderPane contentPane;
+    @FXML private Label toolbarTitle;
+    @FXML private Label toolbarSubtitle;
     /** Current app version under Logout; hidden only while the sidebar is collapsed. */
     @FXML private Label versionLabel;
 
@@ -195,6 +199,8 @@ public class DashboardController {
         }
         refreshVersionLabel();
         for (Node n : sidebarVBox.getChildren()) {
+            // section headings (Mac layout) have no icon-only form
+            if (n.getStyleClass().contains("sidebar-section")) { n.setVisible(!sidebarCollapsed); n.setManaged(!sidebarCollapsed); }
             if (n instanceof Button && n.getStyleClass().contains("sidebar-btn")) {
                 Button b = (Button) n;
                 b.setContentDisplay(sidebarCollapsed ? javafx.scene.control.ContentDisplay.GRAPHIC_ONLY
@@ -245,10 +251,14 @@ public class DashboardController {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(ThemeManager.resolveFxml("/fxml/Dashboard.fxml")));
             loader.setControllerFactory(FinanceApplication.getApplicationContext()::getBean);
-            // load() runs initialize() on this same controller, which rebinds every field to the new nodes
+            // load() runs initialize() on this same controller, which rebinds every field to the new nodes;
+            // fields that only some layouts have must be cleared first
+            contentPane = null;
+            toolbarTitle = null;
+            toolbarSubtitle = null;
             Parent newRoot = loader.load();
             // keep the window's own title bar around the new shell
-            scene.setRoot(com.finance.util.WindowChrome.wrap((javafx.stage.Stage) scene.getWindow(), newRoot, true));
+            scene.setRoot(com.finance.util.WindowChrome.rewrap((javafx.stage.Stage) scene.getWindow(), scene.getRoot(), newRoot));
             themeBtn.fire();
         } catch (IOException e) {
             e.printStackTrace();
@@ -286,10 +296,47 @@ public class DashboardController {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(ThemeManager.resolveFxml(fxmlPath)));
             loader.setControllerFactory(FinanceApplication.getApplicationContext()::getBean);
             Parent view = loader.load();
-            mainBorderPane.setCenter(fxmlPath.endsWith("/Calculator.fxml") ? com.finance.util.UiFormat.scrollable(view) : view);
+            if (contentPane != null) hidePageHeading(view);
+            if (contentPane != null && fxmlPath.endsWith("/Transactions.fxml")) com.finance.util.MacPage.liftInnerTabs(view);
+            (contentPane != null ? contentPane : mainBorderPane)
+                    .setCenter(fxmlPath.endsWith("/Calculator.fxml") ? com.finance.util.UiFormat.scrollable(view) : view);
+            showPageTitle(fxmlPath);
         } catch (IOException e) {
             e.printStackTrace();
         }
+    }
+
+    /** A page's own heading would repeat the toolbar (styleClass "page-heading"). */
+    private void hidePageHeading(Parent view) {
+        // a ScrollPane has no children until it is shown: search its content
+        Node root = view instanceof javafx.scene.control.ScrollPane
+                ? ((javafx.scene.control.ScrollPane) view).getContent() : view;
+        for (Node heading : root.lookupAll(".page-heading")) {
+            heading.setVisible(false);
+            heading.setManaged(false);
+        }
+    }
+
+    /** Title and short description in the toolbar; texts as on the Mac design boards. */
+    private void showPageTitle(String fxmlPath) {
+        if (toolbarTitle == null) return;
+        String title;
+        String subtitle = "";
+        switch (fxmlPath.substring(fxmlPath.lastIndexOf('/') + 1)) {
+            case "Accounts.fxml": title = "Accounts"; subtitle = "Add accounts and see every balance in one place"; break;
+            case "Transactions.fxml": title = "Transaction"; break;
+            case "Reports.fxml": title = "Reports"; subtitle = "Income, expense and balances for the selected dates"; break;
+            case "InterestFund.fxml": title = "Interest Fund"; break;
+            case "Calculator.fxml": title = "Calculator"; break;
+            case "AdminPanel.fxml": title = "Admin Panel - User Management"; break;
+            case "Theme.fxml":
+                title = "Theme";
+                subtitle = "Pick a look for the whole app. It changes at once and is remembered on this computer.";
+                break;
+            default: title = "Dashboard";
+        }
+        toolbarTitle.setText(title);
+        com.finance.util.UiFormat.setText(toolbarSubtitle, subtitle);
     }
 
     private void handleChangePassword() {
@@ -372,7 +419,6 @@ public class DashboardController {
         Dialog<Void> dialog = new com.finance.util.AppDialog<>();
         dialog.initOwner(logoutBtn.getScene().getWindow());
         dialog.initModality(Modality.APPLICATION_MODAL);
-        dialog.initStyle(StageStyle.UNDECORATED);
         dialog.getDialogPane().getButtonTypes().clear();
         // Dialog only closes with a cancel-type button, so add a hidden one
         dialog.getDialogPane().getButtonTypes().add(ButtonType.CANCEL);

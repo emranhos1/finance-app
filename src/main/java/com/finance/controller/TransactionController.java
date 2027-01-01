@@ -1,5 +1,6 @@
 package com.finance.controller;
 
+import com.finance.util.TablePager;
 import com.finance.context.SessionContext;
 import com.finance.entity.Account;
 import com.finance.entity.Category;
@@ -82,7 +83,6 @@ public class TransactionController {
 
     private static final Category ALL_CATEGORIES_OPTION = Category.builder().id(null).name("All Categories").build();
     private static final Account ALL_ACCOUNTS_OPTION = Account.builder().id(null).name("All Accounts").build();
-    private static final List<Integer> PAGE_SIZE_OPTIONS = Arrays.asList(5, 10, 20, 50, 100);
     private static final DateTimeFormatter IMPORT_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
     /**
@@ -118,8 +118,103 @@ public class TransactionController {
     @FXML private ComboBox<Category.CategoryType> catTypeComboBox;
     @FXML private Button catAddBtn;
     @FXML private HBox catEditButtons;
+    @FXML private ComboBox<Integer> catPageSizeComboBox;
+    @FXML private Label catPageLabel;
+    @FXML private Button catPrevPageBtn;
+    @FXML private Button catNextPageBtn;
+    private com.finance.util.TablePager<Category> catPager;
 
     private Transaction selectedTransaction = null;
+
+    /** Transaction.fxml's root; a layout may leave it out. */
+    @FXML private javafx.scene.layout.VBox txnTabRoot;
+
+    /** Mac theme only (4.3): the same page design as Accounts (narrow form card, one card for filters, table, paging). */
+    private void applyMacLook() {
+        if (!com.finance.util.MacPage.active() || txnTabRoot == null) return;
+        txnTabRoot.getStyleClass().add("mac-page");
+        txnTabRoot.setStyle("-fx-padding: 0;");
+        // the two tabs' rows of "form card + tables" have their own inline padding
+        for (javafx.scene.Node child : txnTabRoot.getChildren()) {
+            if (!(child instanceof TabPane)) continue;
+            for (Tab tab : ((TabPane) child).getTabs()) {
+                if (tab.getContent() instanceof ScrollPane) {
+                    ((ScrollPane) tab.getContent()).getContent().setStyle("-fx-padding: 0 3 0 0;");
+                }
+            }
+        }
+        com.finance.util.MacPage.lowerButtons(saveTransactionBtn, txEditButtons, catAddBtn, catEditButtons);
+
+        // Record Transaction: titles over the filters, then filters + table + paging in one card
+        javafx.scene.Parent filterRow = categoryFilterComboBox.getParent();
+        javafx.scene.layout.VBox filters = (javafx.scene.layout.VBox) filterRow.getParent();
+        com.finance.util.MacPage.filterTitle((HBox) filterRow, categoryFilterComboBox, "Category");
+        com.finance.util.MacPage.filterTitle((HBox) filterRow, dateFilter, "Date");
+        com.finance.util.MacPage.filterTitle((HBox) filterRow, accountFilterComboBox, "Account");
+        com.finance.util.MacPage.filterTitle((HBox) filterRow, typeFilterComboBox, "Type");
+        ((HBox) filterRow).setAlignment(javafx.geometry.Pos.BOTTOM_LEFT);
+        filters.getStyleClass().remove("form-pane");
+        filters.getStyleClass().add("tx-filters");
+        com.finance.util.MacPage.endFormAt(datePicker, (javafx.scene.layout.VBox) transactionsTable.getParent());
+        com.finance.util.MacPage.card(transactionsTable, filters);
+        com.finance.util.RowDetails.install(transactionsTable, 0, tx -> !isDayHeader(tx));
+
+        // Categories
+        com.finance.util.MacPage.serial(catIdColumn, () -> categoriesTable.getItems().stream()
+                .mapToInt(c -> catPager.getAll().indexOf(c)).min().orElse(0));
+        com.finance.util.MacPage.name(catNameColumn);
+        com.finance.util.MacPage.shareWidth(categoriesTable, new double[]{1.6, 1}, catNameColumn, catTypeColumn);
+        com.finance.util.RowDetails.install(categoriesTable);
+        com.finance.util.MacPage.endFormAt(catNameField, (javafx.scene.layout.VBox) categoriesTable.getParent());
+        com.finance.util.MacPage.card(categoriesTable);
+    }
+
+    /** N17: "+" beside the Category list, and "Back to Transaction" under the category form, jump between the two tabs. */
+    private void addTabShortcuts() {
+        if (txnTabRoot == null) return;
+        TabPane tabs = null;
+        for (javafx.scene.Node child : txnTabRoot.getChildren()) {
+            if (child instanceof TabPane) tabs = (TabPane) child;
+        }
+        if (tabs == null) return;
+        TabPane inner = tabs;
+
+        javafx.scene.layout.VBox form = (javafx.scene.layout.VBox) categoryComboBox.getParent();
+        int at = form.getChildren().indexOf(categoryComboBox);
+        Button plus = new Button("+");
+        plus.getStyleClass().addAll("btn-secondary", "cat-plus");
+        plus.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        plus.minHeightProperty().bind(categoryComboBox.heightProperty());
+        plus.prefHeightProperty().bind(categoryComboBox.heightProperty());
+        plus.setTooltip(new javafx.scene.control.Tooltip("Add a category"));
+        plus.setOnAction(e -> inner.getSelectionModel().select(1));
+        form.getChildren().remove(categoryComboBox);
+        HBox.setHgrow(categoryComboBox, javafx.scene.layout.Priority.ALWAYS);
+        form.getChildren().add(at, new HBox(6, categoryComboBox, plus));
+
+        Button back = new Button("Back to Transaction");
+        back.getStyleClass().add("btn-secondary");
+        back.setMaxWidth(Double.MAX_VALUE);
+        back.setOnAction(e -> inner.getSelectionModel().select(0));
+        ((javafx.scene.layout.VBox) catNameField.getParent()).getChildren().add(back);
+
+        // a category added on the other tab must be in the list on return; what was picked stays picked
+        inner.getSelectionModel().selectedIndexProperty().addListener((o, a, b) -> {
+            if (b.intValue() == 0) reloadCategoryChoices();
+        });
+    }
+
+    private void reloadCategoryChoices() {
+        Long userId = sessionContext.getCurrentUserId();
+        String type = getSelectedType();
+        if (!"INCOME".equals(type) && !"EXPENSE".equals(type)) return;
+        Category picked = categoryComboBox.getValue();
+        categoryComboBox.setItems(FXCollections.observableArrayList("INCOME".equals(type)
+                ? categoryService.getIncomeCategories(userId) : categoryService.getExpenseCategories(userId)));
+        categoryComboBox.setValue(picked == null ? null : categoryComboBox.getItems().stream()
+                .filter(c -> c.getId().equals(picked.getId())).findFirst().orElse(null));
+    }
+
 
     @FXML
     public void initialize() {
@@ -133,8 +228,7 @@ public class TransactionController {
         datePicker.setValue(LocalDate.now());
 
         setupCategoryFilterComboBox();
-        txPageSizeComboBox.setItems(FXCollections.observableArrayList(PAGE_SIZE_OPTIONS));
-        txPageSizeComboBox.setValue(10);   // days per page
+        TablePager.setupSizeBox(txPageSizeComboBox, 15);
         txPageSizeComboBox.setOnAction(e -> loadTransactionsPage(0));
 
         catTypeComboBox.setItems(FXCollections.observableArrayList(Category.CategoryType.values()));
@@ -143,6 +237,8 @@ public class TransactionController {
             public Category.CategoryType fromString(String s) { return null; }
         });
 
+        applyMacLook();
+        addTabShortcuts();
         loadTransactions();
         loadCategories();
         resetTransactionForm();
@@ -225,8 +321,8 @@ public class TransactionController {
         });
         com.finance.util.UiFormat.watchItems(categoriesTable, () -> {
             int income = 0, expense = 0, all = 0;
-            if (categoriesTable.getItems() != null) {
-                for (Category c : categoriesTable.getItems()) {
+            if (catPager != null) {
+                for (Category c : catPager.getAll()) {
                     all++;
                     if (c.getType() == Category.CategoryType.INCOME) income++;
                     else if (c.getType() == Category.CategoryType.EXPENSE) expense++;
@@ -236,15 +332,6 @@ public class TransactionController {
             com.finance.util.UiFormat.setText(incomeCategoriesCountLabel, String.valueOf(income));
             com.finance.util.UiFormat.setText(expenseCategoriesCountLabel, String.valueOf(expense));
         });
-    }
-
-    /** Column title right-aligned over right-aligned numbers (the theme aligns every column title to the left). */
-    private void rightAlignHeader(TableColumn<?, ?> column, String title) {
-        Label label = new Label(title);
-        label.setStyle("-fx-alignment: CENTER-RIGHT;");   // inline style beats the theme rule
-        label.prefWidthProperty().bind(column.widthProperty().subtract(18));
-        column.setText(null);
-        column.setGraphic(label);
     }
 
     /**
@@ -270,9 +357,10 @@ public class TransactionController {
             Transaction tx = cd.getValue();
             if (tx == null || tx.getDate() == null) return new SimpleStringProperty("");
             return new SimpleStringProperty(isDayHeader(tx)
-                    ? (expandedDays.contains(tx.getDate()) ? "▼ " : "▶ ") + tx.getDate()
-                    + " (" + tx.getDate().format(DAY_NAME_FORMAT) + ")" : tx.getDate().toString());
+                    ? (expandedDays.contains(tx.getDate()) ? "▼ " : "▶ ") + com.finance.util.UiFormat.date(tx.getDate())
+                    + " (" + tx.getDate().format(DAY_NAME_FORMAT) + ")" : com.finance.util.UiFormat.date(tx.getDate()));
         });
+        dateColumn.setComparator(com.finance.util.UiFormat.DATE_TEXT_ORDER);
         noteColumn.setCellValueFactory(new PropertyValueFactory<>("note"));
 
         // Income and Expense columns replace Type + Amount: a transaction's amount sits in the column of its type,
@@ -289,8 +377,6 @@ public class TransactionController {
             return new javafx.beans.property.SimpleObjectProperty<>(
                     tx.getType() == Transaction.TransactionType.EXPENSE ? tx.getAmount() : null);
         });
-        rightAlignHeader(incomeColumn, "Income");
-        rightAlignHeader(expenseColumn, "Expense");
         com.finance.util.UiFormat.amountColumn(incomeColumn, (tx, v) -> com.finance.util.UiFormat.Tone.POS);
         com.finance.util.UiFormat.amountColumn(expenseColumn, (tx, v) -> com.finance.util.UiFormat.Tone.NEG);
 
@@ -398,7 +484,7 @@ public class TransactionController {
         String selectedTypeStr = typeFilterComboBox.getValue();
         Transaction.TransactionType filterType = (selectedTypeStr == null || "All Types".equals(selectedTypeStr))
                 ? null : Transaction.TransactionType.valueOf(selectedTypeStr);
-        int pageSize = txPageSizeComboBox.getValue() != null ? txPageSizeComboBox.getValue() : 10;   // days per page
+        int pageSize = txPageSizeComboBox.getValue() != null ? txPageSizeComboBox.getValue() : 15;   // days per page
         Long userId = sessionContext.getCurrentUserId();
         List<Transaction.TransactionType> types = Arrays.asList(Transaction.TransactionType.INCOME, Transaction.TransactionType.EXPENSE);
 
@@ -813,7 +899,12 @@ public class TransactionController {
     }
 
     private void setupCategoryTable() {
-        catIdColumn.setCellValueFactory(new PropertyValueFactory<>("id"));
+        catPager = new com.finance.util.TablePager<>(categoriesTable, catPageSizeComboBox, catPageLabel,
+                catPrevPageBtn, catNextPageBtn);
+        catPageSizeComboBox.setValue(15);
+        // SL: position in the whole list, so it continues across pages; not the database id
+        catIdColumn.setCellValueFactory(cd ->
+                new javafx.beans.property.SimpleObjectProperty<>(catPager.getAll().indexOf(cd.getValue()) + 1L));
         catNameColumn.setCellValueFactory(new PropertyValueFactory<>("name"));
         catTypeColumn.setCellValueFactory(cd -> new SimpleStringProperty(cd.getValue().getType().name()));
         com.finance.util.UiFormat.chipColumn(catTypeColumn, v -> v, com.finance.util.UiFormat::typeChipClass);
@@ -831,8 +922,8 @@ public class TransactionController {
     }
 
     private void loadCategories() {
-        categoriesTable.setItems(FXCollections.observableArrayList(
-                categoryService.getCategoriesByUserId(sessionContext.getCurrentUserId())));
+        catPager.setAll(
+                categoryService.getCategoriesByUserId(sessionContext.getCurrentUserId()));
     }
 
     @FXML

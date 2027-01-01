@@ -1,5 +1,6 @@
 package com.finance.controller;
 
+import com.finance.util.TablePager;
 import com.finance.context.SessionContext;
 import com.finance.entity.Account;
 import com.finance.entity.AccountLog;
@@ -14,6 +15,8 @@ import javafx.scene.chart.LineChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -89,10 +92,71 @@ public class ReportsController {
     private final Map<Long, CheckMenuItem> accountCheckItems = new LinkedHashMap<>();
     private CheckMenuItem allAccountsItem;
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-    private static final List<Integer> PAGE_SIZE_OPTIONS = Arrays.asList(5, 10, 20, 50, 100);
     private int logCurrentPage = 0;
     private int logTotalPages = 1;
     private Map<Long, LocalDate> logTxDates = new java.util.HashMap<>();
+
+    /** Reports.fxml's page box; a layout may leave it out. */
+    @FXML private javafx.scene.layout.VBox reportPage;
+
+    /** Mac theme only (4.5): filters and every section sit on cards, like the other pages. */
+    private void applyMacLook() {
+        if (!com.finance.util.MacPage.active() || reportPage == null) return;
+        reportPage.getStyleClass().add("mac-page");
+        reportPage.setStyle("-fx-padding: 0 3 0 0;");
+        reportPage.setSpacing(8);
+
+        // the filters, each with its title
+        HBox filters = (HBox) accountFilterMenuButton.getParent();
+        com.finance.util.MacPage.filterTitle(filters, accountFilterMenuButton, "Account");
+        com.finance.util.MacPage.filterTitle(filters, filterDateRangeField, "Date");
+        com.finance.util.MacPage.filterTitle(filters, filterRefTypeComboBox, "Reference");
+        com.finance.util.MacPage.filterTitle(filters, filterCategoryComboBox, "Category");
+        filters.setStyle("-fx-alignment: BOTTOM-LEFT;");
+        int at = reportPage.getChildren().indexOf(filters);
+        reportPage.getChildren().remove(filters);
+        reportPage.getChildren().add(at, onCard(filters));
+
+        // no Summary and no three small tables here (owner)
+        javafx.scene.Node summaryRow = totalIncomeLabel.getParent().getParent().getParent().getParent();
+        summaryRow.setVisible(false);
+        summaryRow.setManaged(false);
+
+        // the trend chart
+        VBox trend = (VBox) trendChart.getParent();
+        trend.getStyleClass().remove("report-box");
+        card(trend);
+
+        // Account Log: title and Export, table and paging in one card
+        at = reportPage.getChildren().indexOf(accountLogTable);
+        javafx.scene.Node title = reportPage.getChildren().get(at - 1);
+        javafx.scene.Node pager = reportPage.getChildren().get(at + 1);
+        reportPage.getChildren().removeAll(title, accountLogTable, pager);
+        reportPage.getChildren().add(at - 1, onCard(title, accountLogTable, pager));
+
+        // the two headings that sit in a row would take the grey of the paging texts
+        for (javafx.scene.Node row : List.of(title, trend.getChildren().get(0))) {
+            javafx.scene.Node heading = ((HBox) row).getChildren().get(0);
+            heading.setStyle(heading.getStyle() + " -fx-text-fill: #1c2b2c;");
+        }
+
+        logNoteColumn.setMinWidth(40);
+        logDateColumn.setMinWidth(100); // the whole dd-MM-yyyy
+        com.finance.util.MacPage.shareWidth(accountLogTable, 18, new double[]{1, .8, .9, 1, 1.1, 1.1, 1.6},
+                logDateColumn, logChangeTypeColumn, logRefTypeColumn, logAmountColumn,
+                logBalanceBeforeColumn, logBalanceAfterColumn, logNoteColumn);
+        com.finance.util.RowDetails.install(accountLogTable, 0, row -> true);
+    }
+
+    private static void card(VBox box) {
+        box.getStyleClass().add("table-card");
+    }
+
+    private static VBox onCard(javafx.scene.Node... content) {
+        VBox box = new VBox(4, content);
+        card(box);
+        return box;
+    }
 
     @FXML
     public void initialize() {
@@ -104,7 +168,8 @@ public class ReportsController {
         accountTypeColumn.setCellValueFactory(new PropertyValueFactory<>("accountType"));
         accountBalanceColumn.setCellValueFactory(new PropertyValueFactory<>("balance"));
 
-        logDateColumn.setCellValueFactory(cd -> new SimpleStringProperty(logDate(cd.getValue(), logTxDates).format(DATE_FORMAT)));
+        logDateColumn.setCellValueFactory(cd -> new SimpleStringProperty(com.finance.util.UiFormat.date(logDate(cd.getValue(), logTxDates))));
+        logDateColumn.setComparator(com.finance.util.UiFormat.DATE_TEXT_ORDER);
         logAmountColumn.setCellValueFactory(new PropertyValueFactory<>("amount"));
         logBalanceBeforeColumn.setCellValueFactory(new PropertyValueFactory<>("balanceBefore"));
         logBalanceAfterColumn.setCellValueFactory(new PropertyValueFactory<>("balanceAfter"));
@@ -122,9 +187,9 @@ public class ReportsController {
         com.finance.util.UiFormat.amountColumn(logBalanceBeforeColumn);
         com.finance.util.UiFormat.amountColumn(logBalanceAfterColumn);
         trendChart.getStyleClass().add("trend-chart");
+        applyMacLook();
 
-        logPageSizeComboBox.setItems(FXCollections.observableArrayList(PAGE_SIZE_OPTIONS));
-        logPageSizeComboBox.setValue(20);
+        TablePager.setupSizeBox(logPageSizeComboBox, 20);
         logPageSizeComboBox.setOnAction(e -> loadAccountLogPage(0));
 
         setupFilters();
@@ -199,6 +264,8 @@ public class ReportsController {
         accountFilterMenuButton.getItems().add(new SeparatorMenuItem());
 
         for (Account acc : allAccounts) {
+            // closed accounts are not offered; "All Accounts" still counts their past entries
+            if (com.finance.util.MacPage.active() && Boolean.TRUE.equals(acc.getClosed())) continue;
             CheckMenuItem item = new CheckMenuItem(acc.getName());
             item.setSelected(true);
             item.setOnAction(e -> {
@@ -231,6 +298,7 @@ public class ReportsController {
     }
 
     private List<Account> getSelectedAccounts() {
+        if (allAccountsItem != null && allAccountsItem.isSelected()) return new ArrayList<>(allAccounts);
         List<Account> selected = new ArrayList<>();
         for (Account acc : allAccounts) {
             CheckMenuItem item = accountCheckItems.get(acc.getId());

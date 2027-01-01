@@ -68,8 +68,41 @@ public class AdminPanelController {
         String run() throws Exception;
     }
 
+    /** AdminPanel.fxml's page box; a layout may leave it out. */
+    @FXML private javafx.scene.layout.VBox adminPage;
+
+    /** Mac theme only (4.8): the users table and its two buttons on one card; the other cards are there already. */
+    private void applyMacLook() {
+        if (!com.finance.util.MacPage.active() || adminPage == null) return;
+        adminPage.getStyleClass().add("mac-page");
+        adminPage.setStyle("-fx-padding: 8 8 2 8;");
+
+        javafx.scene.layout.GridPane grid = (javafx.scene.layout.GridPane) usersTable.getParent();
+        javafx.scene.Node buttons = adminPage.getChildren().stream()
+                .filter(n -> n instanceof javafx.scene.layout.HBox).findFirst().orElse(null);
+        javafx.scene.layout.VBox card = new javafx.scene.layout.VBox(8);
+        card.getStyleClass().add("table-card");
+        card.setMinWidth(0);
+        grid.getChildren().remove(usersTable);
+        card.getChildren().add(usersTable);
+        if (buttons != null) {
+            adminPage.getChildren().remove(buttons);
+            card.getChildren().add(buttons);
+            // their own padding in the FXML cuts the text at the Mac button height
+            for (javafx.scene.Node b : ((javafx.scene.layout.HBox) buttons).getChildren()) b.setStyle("");
+        }
+        grid.add(card, 0, 0);
+
+        idColumn.setMinWidth(40);
+        idColumn.setMaxWidth(40);
+        idColumn.setSortable(false);
+        com.finance.util.MacPage.shareWidth(usersTable, new double[]{1.6, 1, 1},
+                usernameColumn, roleColumn, statusColumn);
+    }
+
     @FXML
     public void initialize() {
+        applyMacLook();
         setupTable();
         loadUsers();
 
@@ -79,7 +112,9 @@ public class AdminPanelController {
     }
 
     private void setupTable() {
-        idColumn.setCellValueFactory(new PropertyValueFactory<>("id"));
+        // SL: row number in the table, not the database id
+        idColumn.setCellValueFactory(cd ->
+                new javafx.beans.property.SimpleObjectProperty<>(usersTable.getItems().indexOf(cd.getValue()) + 1L));
         usernameColumn.setCellValueFactory(new PropertyValueFactory<>("username"));
         roleColumn.setCellValueFactory(new PropertyValueFactory<>("role"));
         statusColumn.setCellValueFactory(new PropertyValueFactory<>("status"));
@@ -345,9 +380,9 @@ public class AdminPanelController {
         javafx.scene.text.Text t1 = new javafx.scene.text.Text(before);
         javafx.scene.text.Text t2 = new javafx.scene.text.Text(account);
         javafx.scene.text.Text t3 = new javafx.scene.text.Text(after);
-        t1.setStyle("-fx-fill: #1c2b26;");
-        t3.setStyle("-fx-fill: #1c2b26;");
-        t2.setStyle("-fx-fill: #14463a; -fx-font-weight: bold; -fx-font-size: 16px;");
+        t1.setStyle("-fx-fill: -c-text;");
+        t3.setStyle("-fx-fill: -c-text;");
+        t2.setStyle("-fx-fill: -c-title; -fx-font-weight: bold; -fx-font-size: 16px;");
         javafx.scene.text.TextFlow msg = new javafx.scene.text.TextFlow(t1, t2, t3);
         msg.setPrefWidth(520);   // fixed width: an unconstrained wrapped text made the dialog huge
         msg.setMaxWidth(520);

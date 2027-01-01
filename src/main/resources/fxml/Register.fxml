@@ -28,7 +28,7 @@
     <TextField fx:id="securityAnswerField" promptText="Your answer"/>
 
     <HBox spacing="10" alignment="CENTER">
-        <Button text="Register" style="-fx-padding: 8;" styleClass="btn-primary" onAction="#handleRegister" prefWidth="150" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-        <Button text="Cancel" style="-fx-padding: 8;" styleClass="btn-secondary, btn-reset" onAction="#handleCancel" prefWidth="150" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+        <Button text="Register" styleClass="btn-primary" onAction="#handleRegister" prefWidth="150" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+        <Button text="Cancel" styleClass="btn-secondary, btn-reset" onAction="#handleCancel" prefWidth="150" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
     </HBox>
 </VBox>

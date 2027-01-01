@@ -327,6 +327,31 @@
     -fx-progress-color: #D4AF37;
 }
 
+/* Mac theme splash (fxml/themes/mac/Splash.fxml): teal gradient card. Kept here because the splash loads only main.css. */
+.mac-splash .mac-splash-card {
+    -fx-background-color: linear-gradient(from 20% 0% to 80% 100%, #2a8f89 0%, #1b7a7c 45%, #17575f 100%);
+    -fx-background-radius: 14;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 24, 0, 0, 8);
+    -fx-font-family: "Inter", "Nirmala UI", "Segoe UI", sans-serif;
+}
+.mac-splash .mac-splash-ring { -fx-fill: #ffffff; }
+.mac-splash .mac-splash-badge { -fx-fill: linear-gradient(from 0% 0% to 100% 100%, #6cc3b0 0%, #1b7f80 50%, #17575f 100%); }
+.mac-splash .mac-splash-bar-low { -fx-fill: rgba(255,255,255,0.78); }
+.mac-splash .mac-splash-bar-mid { -fx-fill: #ffffff; }
+.mac-splash .mac-splash-bar-high { -fx-fill: #d4af37; }
+.mac-splash .mac-splash-title { -fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #ffffff; }
+.mac-splash .mac-splash-text { -fx-font-size: 12px; -fx-text-fill: #ffffff; }
+.mac-splash .mac-splash-progress {
+    -fx-min-width: 220; -fx-pref-width: 220; -fx-max-width: 220;
+    -fx-min-height: 4; -fx-pref-height: 4; -fx-max-height: 4;
+    -fx-indeterminate-bar-length: 88;
+    -fx-indeterminate-bar-escape: true;
+    -fx-indeterminate-bar-flip: false;
+    -fx-indeterminate-bar-animation-time: 1.4;
+}
+.mac-splash .mac-splash-progress > .track { -fx-background-color: rgba(255,255,255,0.25); -fx-background-insets: 0; -fx-background-radius: 2; }
+.mac-splash .mac-splash-progress > .bar { -fx-background-color: #d4af37; -fx-background-insets: 0; -fx-background-radius: 2; -fx-padding: 2; }
+
 /* sidebar logo */
 .sidebar-logo-box {
     -fx-padding: 20 0 15 0;
@@ -835,10 +860,10 @@
 .root .login-card .login-field.text-field:focused, .root .login-card .login-field.password-field:focused {
     -fx-border-color: -c-primary;
 }
-/* the small theme button in the corner: same size and shape in every theme, whatever the theme name is */
+/* the small theme button in the corner: same shape in every theme, as wide as the theme name needs */
 .root .login-card .menu-button.login-theme-btn {
     -fx-font-size: 11px;
-    -fx-min-width: 130; -fx-pref-width: 130; -fx-max-width: 130;
+    -fx-min-width: -1; -fx-pref-width: -1; -fx-max-width: -1;
     -fx-min-height: 28; -fx-pref-height: 28; -fx-max-height: 28;
     -fx-padding: 0 8 0 10;
     -fx-background-color: -c-surface;
@@ -1035,3 +1060,35 @@
 /* Dashboard expense pie: category names in a list at the left, the pie at the far right */
 .dash-pie-legend-item { -fx-font-size: 11px; -fx-text-fill: -c-chart-text; -fx-text-overrun: ellipsis; }
 .dash-pie-dot { -fx-min-width: 10; -fx-pref-width: 10; -fx-max-width: 10; -fx-min-height: 10; -fx-pref-height: 10; -fx-max-height: 10; -fx-background-radius: 5; -fx-background-insets: 0; -fx-padding: 0; }
+
+
+/* Open accounts table ("ten-rows"): always 10 rows high
+   (header 34 + 10 x 38 + table insets 10, a few px spare); more rows scroll inside the table. */
+.root .table-view.ten-rows {
+    -fx-min-height: 428;
+    -fx-pref-height: 428;
+    -fx-max-height: 428;
+}
+
+/* Closed accounts table ("five-rows"): always 5 rows high (header 34 + 5 x 38 + table insets 10, a few px spare) */
+.root .table-view.five-rows {
+    -fx-min-height: 238;
+    -fx-pref-height: 238;
+    -fx-max-height: 238;
+}
+
+/* Tables with "fifteen-rows": always 15 rows high (header 34 + 15 x 38 + table insets 10, a few px spare) */
+.root .table-view.fifteen-rows {
+    -fx-min-height: 618;
+    -fx-pref-height: 618;
+    -fx-max-height: 618;
+}
+
+/* ===== Tables, all themes: a column title starts where its values start ===== */
+.table-view .column-header .label { -fx-padding: 0 10 0 10; }
+.table-view .column-header.num-column .label, .table-view .table-cell.num-column { -fx-alignment: CENTER-RIGHT; }
+/* no vertical lines between the cells of the selected row (JavaFX draws them by default) */
+.table-view .table-row-cell .table-cell, .table-view:focused .table-row-cell:selected .table-cell { -fx-table-cell-border-color: transparent; }
+
+/* N17: the "+" beside the Category list of the transaction form */
+.button.cat-plus { -fx-min-width: 34; -fx-pref-width: 34; -fx-padding: 0; -fx-font-size: 16px; }
