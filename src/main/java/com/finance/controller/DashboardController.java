@@ -154,10 +154,8 @@ public class DashboardController {
         updateBtn.sceneProperty().addListener((o, a, b) -> { if (b == null) blink.stop(); });
 
         updateBtn.setOnAction(e -> {
-            // ask first: after the download the app closes and the installer starts
-            if (!com.finance.util.AppDialogs.confirm("Update to " + release.getVersion() + "?\n\n"
-                    + "The app will download the new version, then close and start the installer. "
-                    + "Your data is not touched.\n\nContinue?")) return;
+            // What's new first; the update starts from the button under it
+            if (!com.finance.util.ReleaseNotesDialog.confirmUpdate(release)) return;
             Button btn = updateBtn;
             com.finance.util.UpdateFlow.start(btn.getScene().getWindow(), updateService, release,
                     () -> {
@@ -401,6 +399,13 @@ public class DashboardController {
         }
         GridPane.setMargin(buttonRow, new Insets(10, 0, 0, 0));
         grid.add(buttonRow, 0, 3, 2, 1);
+        // every user sees and changes their own security question here
+        Button securityButton = new Button("Security question");
+        securityButton.getStyleClass().add("btn-secondary");
+        securityButton.setMaxWidth(Double.MAX_VALUE);
+        securityButton.setOnAction(e -> com.finance.util.SecurityAnswerDialog.show(userService,
+                sessionContext.getCurrentUserId(), sessionContext.getCurrentUser().getUsername()));
+        grid.add(securityButton, 0, 4, 2, 1);
 
         com.finance.util.DialogChrome.hideStandardButtons(dialog);
         dialog.getDialogPane().setContent(grid);

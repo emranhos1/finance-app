@@ -93,6 +93,7 @@ public class AccountsController {
 
     @FXML
     public void initialize() {
+        com.finance.util.AmountInput.limit(balanceField, installmentField, lowBalanceThresholdField, interestField);
         setupAccountsTable();
         setupPagers();
         setupTypesTable();
