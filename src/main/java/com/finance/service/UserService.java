@@ -23,7 +23,30 @@ public class UserService {
     public Optional<User> authenticateUser(String username, String password) {
         return userRepository.findByUsername(username)
                 .filter(user -> user.getStatus() == User.UserStatus.active)
-                .filter(user -> passwordEncoder.matches(password, user.getPasswordHash()));
+                .filter(user -> passwordEncoder.matches(password, user.getPasswordHash()))
+                .map(user -> {
+                    ensureKeys(user, password);
+                    return user;
+                });
+    }
+
+    /** Accounts made before the key pair existed get one the first time their password is typed (and verified). */
+    private void ensureKeys(User user, String password) {
+        if (user.getSecurityKeyPrivate() != null) return;
+        setKeys(user, password);
+        userRepository.save(user);
+    }
+
+    private static void setKeys(User user, String password) {
+        String[] pair = AnswerVault.newKeyPair(password);
+        user.setSecurityKeyPublic(pair[0]);
+        user.setSecurityKeyPrivate(pair[1]);
+    }
+
+    /** The viewable copy of an answer; null for an account that has no key pair yet. */
+    private static String sealedCopy(User user, String answer) {
+        return user.getSecurityKeyPublic() == null ? null
+                : AnswerVault.seal(answer.trim(), user.getSecurityKeyPublic());
     }
 
     public User createUser(String username, String password, User.UserRole role, User.UserStatus status) {
@@ -40,10 +63,12 @@ public class UserService {
         if (securityQuestion != null && !securityQuestion.trim().isEmpty()
                 && securityAnswer != null && !securityAnswer.trim().isEmpty()) {
             builder.securityQuestion(securityQuestion.trim())
-                    .securityAnswerHash(passwordEncoder.encode(normalizeAnswer(securityAnswer)))
-                    .securityAnswerEnc(AnswerVault.encrypt(securityAnswer.trim(), password));
+                    .securityAnswerHash(passwordEncoder.encode(normalizeAnswer(securityAnswer)));
         }
-        return userRepository.save(builder.build());
+        User user = builder.build();
+        setKeys(user, password);
+        if (user.getSecurityAnswerHash() != null) user.setSecurityAnswerEnc(sealedCopy(user, securityAnswer));
+        return userRepository.save(user);
     }
 
     /** Sets the security question for accounts that don't have one yet. */
@@ -54,26 +79,27 @@ public class UserService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         user.setSecurityQuestion(question.trim());
         user.setSecurityAnswerHash(passwordEncoder.encode(normalizeAnswer(answer)));
-        user.setSecurityAnswerEnc(null); // the old copy belongs to the old answer
+        user.setSecurityAnswerEnc(sealedCopy(user, answer)); // replaces the copy of the old answer
         userRepository.save(user);
     }
 
-    /** Same, and keeps a copy that the account's password can open; the password must be that account's. */
+    /** The account's own popup: the password must be that account's, and makes the key pair if it is missing. */
     public void setSecurityQuestion(Long userId, String question, String answer, String password) {
         if (!verifyPassword(userId, password)) throw new IllegalArgumentException("Wrong password");
+        userRepository.findById(userId).ifPresent(user -> ensureKeys(user, password));
         setSecurityQuestion(userId, question, answer);
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        user.setSecurityAnswerEnc(AnswerVault.encrypt(answer.trim(), password));
-        userRepository.save(user);
     }
 
     /** @return the answer, or null when no viewable copy was saved or the password is wrong */
     public String revealSecurityAnswer(Long userId, String password) {
         if (!verifyPassword(userId, password)) return null;
-        return userRepository.findById(userId)
-                .map(user -> AnswerVault.decrypt(user.getSecurityAnswerEnc(), password))
-                .orElse(null);
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null) return null;
+        ensureKeys(user, password);
+        String stored = user.getSecurityAnswerEnc();
+        return AnswerVault.isSealed(stored)
+                ? AnswerVault.open(stored, user.getSecurityKeyPrivate(), password)
+                : AnswerVault.decrypt(stored, password); // saved before the key pair: encrypted with the password itself
     }
 
     /** True when the password is that account's own password. */
@@ -146,7 +172,8 @@ public class UserService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("No account found with that username"));
         user.setPasswordHash(passwordEncoder.encode(newPassword));
-        user.setSecurityAnswerEnc(AnswerVault.encrypt(answer.trim(), newPassword));
+        setKeys(user, newPassword); // the old private key cannot be opened without the old password
+        user.setSecurityAnswerEnc(sealedCopy(user, answer));
         return userRepository.save(user);
     }
 
@@ -161,8 +188,20 @@ public class UserService {
             throw new IllegalArgumentException("New password must be at least 6 characters");
         }
         user.setPasswordHash(passwordEncoder.encode(newPassword));
-        String answer = AnswerVault.decrypt(user.getSecurityAnswerEnc(), currentPassword);
-        user.setSecurityAnswerEnc(answer == null ? null : AnswerVault.encrypt(answer, newPassword));
+        String stored = user.getSecurityAnswerEnc();
+        String privateKey = AnswerVault.decrypt(user.getSecurityKeyPrivate(), currentPassword);
+        if (privateKey != null) {
+            // the same pair, now locked with the new password: a sealed answer stays as it is
+            user.setSecurityKeyPrivate(AnswerVault.encrypt(privateKey, newPassword));
+        } else {
+            setKeys(user, newPassword);
+        }
+        if (!AnswerVault.isSealed(stored)) {
+            String answer = AnswerVault.decrypt(stored, currentPassword);
+            user.setSecurityAnswerEnc(answer == null ? null : sealedCopy(user, answer));
+        } else if (privateKey == null) {
+            user.setSecurityAnswerEnc(null);
+        }
         userRepository.save(user);
     }
 }
