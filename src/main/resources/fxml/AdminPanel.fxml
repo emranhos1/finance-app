@@ -43,8 +43,16 @@
             <HBox spacing="10" alignment="CENTER_LEFT">
                 <TextField fx:id="securityQuestionField" promptText="Security question" HBox.hgrow="ALWAYS"/>
                 <TextField fx:id="securityAnswerField" promptText="Answer" HBox.hgrow="ALWAYS"/>
-                <Button text="Set" onAction="#handleSetSecurityQuestion" styleClass="btn-primary"/>
+                <Button text="Set" minWidth="-Infinity" onAction="#handleSetSecurityQuestion" styleClass="btn-primary"/>
             </HBox>
+            <!-- filled when a user is selected -->
+            <VBox spacing="6">
+                <Label fx:id="currentQuestionLabel" wrapText="true" visible="false" managed="false"/>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Label fx:id="currentAnswerLabel" text="Answer: ******" styleClass="card-label" visible="false" managed="false"/>
+                    <Button fx:id="checkAnswerBtn" onAction="#handleCheckAnswer" styleClass="btn-secondary" visible="false" managed="false"/>
+                </HBox>
+            </VBox>
         </VBox>
     </GridPane>
 

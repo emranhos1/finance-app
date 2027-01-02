@@ -10,31 +10,21 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
-import javafx.scene.control.ProgressBar;
-import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
-import javafx.geometry.Insets;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
-import javafx.stage.DirectoryChooser;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 
-import java.io.File;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.Optional;
-import java.util.prefs.Preferences;
 
 @Controller
 @RequiredArgsConstructor
@@ -49,10 +39,7 @@ public class LoginController {
     @FXML
     private PasswordField passwordField;
 
-    @FXML private VBox updateBanner;
-    @FXML private Label updateLabel;
     @FXML private Button updateButton;
-    @FXML private ProgressBar updateProgress;
     @FXML private Label versionLabel;
     private UpdateService.ReleaseInfo availableUpdate;
 
@@ -63,15 +50,15 @@ public class LoginController {
         versionLabel.setText(version + "  ·  checking for updates...");
         addThemeMenu();
         if (com.finance.util.MacPage.active()) {
-            com.finance.util.MacAuth.login((VBox) versionLabel.getParent(), updateBanner);
+            com.finance.util.MacAuth.login((VBox) versionLabel.getParent());
         }
         Thread check = new Thread(() -> {
             UpdateService.CheckResult result = updateService.checkForUpdate();
             Platform.runLater(() -> {
                 switch (result.getStatus()) {
                     case AVAILABLE:
-                        versionLabel.setText(version + "  ·  update available");
-                        showUpdateBanner(result.getRelease());
+                        versionLabel.setText(version + "  ·");
+                        showUpdateButton(result.getRelease());
                         break;
                     case UP_TO_DATE:
                         versionLabel.setText(version + "  ·  ✓ Up to date");
@@ -88,40 +75,37 @@ public class LoginController {
         check.start();
     }
 
-    private void showUpdateBanner(UpdateService.ReleaseInfo release) {
+    private javafx.animation.Timeline updateBlink;
+    private static final javafx.css.PseudoClass BLINK = javafx.css.PseudoClass.getPseudoClass("blink");
+
+    /** A blinking "Update now" sits beside the version at the bottom. */
+    private void showUpdateButton(UpdateService.ReleaseInfo release) {
         availableUpdate = release;
-        // Mac: the narrow window has no room for the current version (it is shown at the bottom anyway)
-        updateLabel.setText("Update " + release.getVersion() + " available"
-                + (com.finance.util.MacPage.active() ? "" : " (you have " + updateService.getCurrentVersion() + ")."));
-        updateBanner.setVisible(true);
-        updateBanner.setManaged(true);
-        // the theme dropdown floats in the top-right corner: start the banner below it
-        double top = 0;
-        if (themeButton != null && updateBanner.getParent() instanceof Region) {
-            themeButton.applyCss();
-            top = Math.max(0, THEME_BUTTON_Y + themeButton.prefHeight(-1) + 4
-                    - ((Region) updateBanner.getParent()).getPadding().getTop());
-            Insets sides = VBox.getMargin(updateBanner); // the FXML's negative side margins
-            VBox.setMargin(updateBanner, new Insets(top, sides == null ? 0 : sides.getRight(), 0,
-                    sides == null ? 0 : sides.getLeft()));
-            if (com.finance.util.MacPage.active()) {
-                // Mac: the banner sits in the top row itself, left of the theme button
-                Insets pad = ((Region) updateBanner.getParent()).getPadding();
-                top = THEME_BUTTON_Y - pad.getTop();
-                VBox.setMargin(updateBanner, new Insets(top, themeButton.prefWidth(-1) + 14 + 6 - pad.getRight(), 0,
-                        8 - pad.getLeft()));
-            }
-        }
-        // measure at the scene width minus padding; at width 0 the text wraps one letter per line
-        Scene scene = updateBanner.getScene();
-        Window window = scene != null ? scene.getWindow() : null;
-        if (window != null && updateBanner.getParent() instanceof Region) {
-            Insets pad = ((Region) updateBanner.getParent()).getPadding();
-            double width = scene.getWidth() - pad.getLeft() - pad.getRight();
-            double bannerHeight = updateBanner.prefHeight(width);
-            double spacing = updateBanner.getParent() instanceof VBox ? ((VBox) updateBanner.getParent()).getSpacing() : 0;
-            growWindow(top + bannerHeight + spacing);
-        }
+        VBox card = (VBox) versionLabel.getParent();
+        int at = card.getChildren().indexOf(versionLabel);
+        HBox row = new HBox(8);
+        row.setAlignment(javafx.geometry.Pos.CENTER);
+        card.getChildren().set(at, row);
+        row.getChildren().addAll(versionLabel, updateButton);
+        updateButton.setVisible(true);
+        updateButton.setManaged(true);
+
+        // switches between two strong colours (.login-update-btn:blink in main.css)
+        updateBlink = new javafx.animation.Timeline(
+                new javafx.animation.KeyFrame(javafx.util.Duration.millis(600),
+                        e -> updateButton.pseudoClassStateChanged(BLINK, false)),
+                new javafx.animation.KeyFrame(javafx.util.Duration.millis(1200),
+                        e -> updateButton.pseudoClassStateChanged(BLINK, true)));
+        updateBlink.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        updateBlink.play();
+
+        // the button is taller than the text line it joins
+        row.applyCss();
+        growWindow(Math.max(0, updateButton.prefHeight(-1) - versionLabel.prefHeight(-1)));
+    }
+
+    private void stopUpdateBlink() {
+        if (updateBlink != null) updateBlink.stop();
     }
 
     private static final double THEME_BUTTON_Y = 8;
@@ -165,6 +149,7 @@ public class LoginController {
         if (theme == com.finance.theme.ThemeManager.getCurrent()) return;
         // a Dashboard from an earlier session may still be registered: nothing to rebuild on the login screen
         com.finance.theme.ThemeManager.setOnThemeChanged(null);
+        stopUpdateBlink();
         com.finance.theme.ThemeManager.setTheme(theme);
         try {
             FinanceApplication.showLoginScreen();
@@ -173,93 +158,36 @@ public class LoginController {
         }
     }
 
-    private double progressBarSpace() {
-        return updateProgress.prefHeight(-1) + updateBanner.getSpacing();
-    }
-
     /** Resizes the fixed-size login window, never past the screen height. */
     private void growWindow(double extraHeight) {
-        Scene scene = updateBanner.getScene();
+        Scene scene = versionLabel.getScene();
         Window window = scene != null ? scene.getWindow() : null;
         if (window == null) return;
         double maxHeight = Screen.getPrimary().getVisualBounds().getHeight();
         window.setHeight(Math.min(window.getHeight() + extraHeight, maxHeight));
     }
 
-    /** English part, then Bangla part after this marker. */
-    private static final String BANGLA_MARKER = "<!-- bn -->";
-    private static final String NOTES_LANG_KEY = "releaseNotesLanguage";
-    private static final String DOWNLOAD_FOLDER_KEY = "updateDownloadFolder";
-
-    @FXML
-    public void handleShowReleaseNotes() {
-        if (availableUpdate == null) return;
-        String body = availableUpdate.getNotes() == null ? "" : availableUpdate.getNotes();
-        int marker = body.indexOf(BANGLA_MARKER);
-
-        TextArea notes = new TextArea();
-        notes.setEditable(false);
-        notes.setWrapText(true);
-        notes.setPrefSize(520, 360);
-        VBox content = new VBox(10);
-
-        if (marker < 0) {
-            notes.setText(body.trim());
-        } else {
-            String english = body.substring(0, marker).trim();
-            String bangla = body.substring(marker + BANGLA_MARKER.length()).trim();
-            ToggleGroup group = new ToggleGroup();
-            ToggleButton englishBtn = new ToggleButton("English");
-            ToggleButton banglaBtn = new ToggleButton("বাংলা");
-            englishBtn.setToggleGroup(group);
-            banglaBtn.setToggleGroup(group);
-            englishBtn.getStyleClass().add("notes-lang");
-            banglaBtn.getStyleClass().add("notes-lang");
-            Preferences prefs = Preferences.userNodeForPackage(LoginController.class);
-            group.selectedToggleProperty().addListener((obs, old, selected) -> {
-                if (selected == null) { old.setSelected(true); return; } // keep one language always selected
-                boolean bn = selected == banglaBtn;
-                notes.setText(bn ? bangla : english);
-                prefs.put(NOTES_LANG_KEY, bn ? "bn" : "en");
-            });
-            (("bn".equals(prefs.get(NOTES_LANG_KEY, "en"))) ? banglaBtn : englishBtn).setSelected(true);
-            content.getChildren().add(new HBox(6, englishBtn, banglaBtn));
-        }
-        content.getChildren().add(notes);
-
-        Alert alert = new com.finance.util.AppAlert(Alert.AlertType.INFORMATION);
-        alert.setTitle("What's new in " + availableUpdate.getVersion());
-        alert.setHeaderText(null);
-        alert.getDialogPane().setContent(content);
-        alert.getDialogPane().getStyleClass().add("notes-dialog");
-        alert.showAndWait();
-    }
-
     /** Downloads the installer, opens its wizard and closes the app. MySQL data is not touched. */
     @FXML
     public void handleUpdate() {
         if (availableUpdate == null) return;
+        if (!com.finance.util.ReleaseNotesDialog.confirmUpdate(availableUpdate)) return;
         // the steps are shared with the Dashboard sidebar item (util/UpdateFlow)
         com.finance.util.UpdateFlow.start(updateButton.getScene().getWindow(), updateService, availableUpdate,
                 () -> {
+                    stopUpdateBlink();
+                    updateButton.pseudoClassStateChanged(BLINK, false);
                     updateButton.setDisable(true);
                     updateButton.setText("Downloading...");
-                    updateProgress.setProgress(ProgressBar.INDETERMINATE_PROGRESS);
-                    updateProgress.setVisible(true);
-                    updateProgress.setManaged(true);
-                    growWindow(progressBarSpace());
                 },
                 p -> {
-                    updateProgress.setProgress(p);
-                    // floor, so it never shows 100% early
+                    // the percentage on the button is the progress; floor, so it never shows 100% early
                     updateButton.setText("Downloading... " + (int) Math.floor(p * 100) + "%");
                 },
                 () -> {
                     updateButton.setDisable(false);
                     updateButton.setText("Update now");
-                    updateProgress.setVisible(false);
-                    updateProgress.setManaged(false);
-                    growWindow(-progressBarSpace());
+                    updateBlink.play();
                 });
     }
 
@@ -276,6 +204,7 @@ public class LoginController {
         Optional<User> user = userService.authenticateUser(username, password);
         if (user.isPresent()) {
             sessionContext.login(user.get());
+            stopUpdateBlink();
             try {
                 FinanceApplication.showDashboard();
             } catch (Exception e) {

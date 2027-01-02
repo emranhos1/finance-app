@@ -165,6 +165,7 @@ public class TransferController {
 
     @FXML
     public void initialize() {
+        com.finance.util.AmountInput.limit(amountField);
         setupAccountComboBoxes();
         setupTable();
         setupTypesTable();

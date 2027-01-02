@@ -292,6 +292,7 @@ public class InterestFundController {
         var current = transactionService.getInterestFundOpening(userId);
         TextField amountField = new TextField(current.map(o -> o.getAmount().toPlainString()).orElse(""));
         amountField.setPromptText("0.00");
+        com.finance.util.AmountInput.limit(amountField);
         DatePicker datePicker = new DatePicker(current.map(o -> o.getStartDate()).orElse(LocalDate.now()));
         datePicker.setMaxWidth(Double.MAX_VALUE);
         Label hint = new Label("The fund counts only the transactions from this date on. Older ones are hidden.");

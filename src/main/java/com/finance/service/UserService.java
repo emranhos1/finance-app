@@ -2,6 +2,7 @@ package com.finance.service;
 
 import com.finance.entity.User;
 import com.finance.repository.UserRepository;
+import com.finance.util.AnswerVault;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -39,7 +40,8 @@ public class UserService {
         if (securityQuestion != null && !securityQuestion.trim().isEmpty()
                 && securityAnswer != null && !securityAnswer.trim().isEmpty()) {
             builder.securityQuestion(securityQuestion.trim())
-                    .securityAnswerHash(passwordEncoder.encode(normalizeAnswer(securityAnswer)));
+                    .securityAnswerHash(passwordEncoder.encode(normalizeAnswer(securityAnswer)))
+                    .securityAnswerEnc(AnswerVault.encrypt(securityAnswer.trim(), password));
         }
         return userRepository.save(builder.build());
     }
@@ -52,7 +54,33 @@ public class UserService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         user.setSecurityQuestion(question.trim());
         user.setSecurityAnswerHash(passwordEncoder.encode(normalizeAnswer(answer)));
+        user.setSecurityAnswerEnc(null); // the old copy belongs to the old answer
         userRepository.save(user);
+    }
+
+    /** Same, and keeps a copy that the account's password can open; the password must be that account's. */
+    public void setSecurityQuestion(Long userId, String question, String answer, String password) {
+        if (!verifyPassword(userId, password)) throw new IllegalArgumentException("Wrong password");
+        setSecurityQuestion(userId, question, answer);
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        user.setSecurityAnswerEnc(AnswerVault.encrypt(answer.trim(), password));
+        userRepository.save(user);
+    }
+
+    /** @return the answer, or null when no viewable copy was saved or the password is wrong */
+    public String revealSecurityAnswer(Long userId, String password) {
+        if (!verifyPassword(userId, password)) return null;
+        return userRepository.findById(userId)
+                .map(user -> AnswerVault.decrypt(user.getSecurityAnswerEnc(), password))
+                .orElse(null);
+    }
+
+    /** True when the password is that account's own password. */
+    public boolean verifyPassword(Long userId, String password) {
+        return userRepository.findById(userId)
+                .filter(user -> passwordEncoder.matches(password == null ? "" : password, user.getPasswordHash()))
+                .isPresent();
     }
 
     /** Null/empty means no question set; reject self-service reset then. */
@@ -113,10 +141,12 @@ public class UserService {
         return userRepository.findByUsername(username).isPresent();
     }
 
-    public User resetPassword(String username, String newPassword) {
+    /** Forgot Password: the caller has verified the answer, which is saved again under the new password. */
+    public User resetPassword(String username, String newPassword, String answer) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("No account found with that username"));
         user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.setSecurityAnswerEnc(AnswerVault.encrypt(answer.trim(), newPassword));
         return userRepository.save(user);
     }
 
@@ -131,6 +161,8 @@ public class UserService {
             throw new IllegalArgumentException("New password must be at least 6 characters");
         }
         user.setPasswordHash(passwordEncoder.encode(newPassword));
+        String answer = AnswerVault.decrypt(user.getSecurityAnswerEnc(), currentPassword);
+        user.setSecurityAnswerEnc(answer == null ? null : AnswerVault.encrypt(answer, newPassword));
         userRepository.save(user);
     }
 }

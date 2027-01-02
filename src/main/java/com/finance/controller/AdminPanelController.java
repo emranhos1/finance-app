@@ -48,6 +48,9 @@ public class AdminPanelController {
 
     @FXML private TextField securityQuestionField;
     @FXML private TextField securityAnswerField;
+    @FXML private Label currentQuestionLabel;
+    @FXML private Label currentAnswerLabel;
+    @FXML private Button checkAnswerBtn;
 
     @FXML private Button exportLocalBtn;
     @FXML private Button importLocalBtn;
@@ -104,6 +107,7 @@ public class AdminPanelController {
     public void initialize() {
         applyMacLook();
         setupTable();
+        setupSecurityInfo();
         loadUsers();
 
         localProgress.setVisible(false);
@@ -120,6 +124,60 @@ public class AdminPanelController {
         statusColumn.setCellValueFactory(new PropertyValueFactory<>("status"));
         com.finance.util.UiFormat.chipColumn(statusColumn, s -> com.finance.util.UiFormat.capitalize(s.name()), s -> s == User.UserStatus.active ? "chip-income" : "chip-closed");
         com.finance.util.UiFormat.chipColumn(roleColumn, r -> com.finance.util.UiFormat.capitalize(r.name()), r -> r == User.UserRole.admin ? "chip-transfer" : null);
+    }
+
+    /** The selected user's question under the Set row, or "Not yet set" in red. */
+    private void setupSecurityInfo() {
+        if (currentQuestionLabel == null || currentAnswerLabel == null) return;
+        // the two inputs look and behave like the Login screen's
+        if (securityQuestionField != null && securityAnswerField != null) {
+            if (com.finance.util.MacPage.active()) {
+                ((javafx.scene.layout.HBox) securityQuestionField.getParent()).setAlignment(javafx.geometry.Pos.BOTTOM_LEFT);
+                com.finance.util.MacAuth.floatInPlace(securityQuestionField);
+                com.finance.util.MacAuth.floatInPlace(securityAnswerField);
+            } else {
+                securityQuestionField.getStyleClass().add("login-field");
+                securityAnswerField.getStyleClass().add("login-field");
+            }
+        }
+        if (checkAnswerBtn != null) {
+            checkAnswerBtn.setGraphic(com.finance.util.SecurityAnswerDialog.eyeIcon(checkAnswerBtn));
+            checkAnswerBtn.setTooltip(new Tooltip("Show answer"));
+        }
+        usersTable.getSelectionModel().selectedItemProperty().addListener((o, old, user) -> showSecurityInfo(user));
+    }
+
+    private void showSecurityInfo(User user) {
+        boolean set = user != null && user.getSecurityQuestion() != null && !user.getSecurityQuestion().trim().isEmpty()
+                && user.getSecurityAnswerHash() != null;
+        if (user != null) {
+            currentQuestionLabel.setText(set ? "Question: " + user.getSecurityQuestion() : "Not yet set");
+            String style = set ? "-fx-font-weight: bold;" : "-fx-font-weight: bold; -fx-text-fill: -c-negative;";
+            // bold Bangla shows as empty boxes, see util/BanglaFont
+            if (com.finance.util.BanglaFont.hasBangla(currentQuestionLabel.getText())) style += " -fx-font-family: \"Nirmala UI\";";
+            currentQuestionLabel.setStyle(style);
+        }
+        currentQuestionLabel.setVisible(user != null);
+        currentQuestionLabel.setManaged(user != null);
+        currentAnswerLabel.setVisible(set);
+        currentAnswerLabel.setManaged(set);
+        if (checkAnswerBtn != null) {
+            checkAnswerBtn.setVisible(set);
+            checkAnswerBtn.setManaged(set);
+        }
+    }
+
+    @FXML
+    public void handleCheckAnswer() {
+        User selected = usersTable.getSelectionModel().getSelectedItem();
+        if (selected == null) return;
+        com.finance.util.SecurityAnswerDialog.reveal(userService, selected.getId(), selected.getUsername());
+    }
+
+    private void reloadAndSelect(User user) {
+        loadUsers();
+        usersTable.getItems().stream().filter(u -> u.getId().equals(user.getId())).findFirst()
+                .ifPresent(u -> usersTable.getSelectionModel().select(u));
     }
 
     private void loadUsers() {
@@ -178,6 +236,8 @@ public class AdminPanelController {
             userService.setSecurityQuestion(selected.getId(), question, answer);
             securityQuestionField.clear();
             securityAnswerField.clear();
+            // reload so the new question shows, and keep the same user selected
+            reloadAndSelect(selected);
             showAlert("Success", "Security question set for '" + selected.getUsername() + "'");
         } catch (Exception e) {
             showAlert("Error", "Failed to set security question: " + e.getMessage());

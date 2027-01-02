@@ -161,8 +161,11 @@
 .sidebar.sidebar-collapsed .sidebar-btn { -fx-padding: 0; }
 .sidebar-toggle:hover { -fx-background-color: rgba(27,127,128,0.14); }
 .sidebar-version { -fx-text-fill: #526a6c; -fx-font-size: 11px; -fx-opacity: 1; -fx-padding: 8 0 0 10; }
-.sidebar-btn.sidebar-update-btn { -fx-text-fill: #8a6a10; }
-.sidebar-update-btn .sidebar-icon { -fx-stroke: #8a6a10; }
+/* solid green with white text, as on the Login "Update now" (gold text was hard to read on the light sidebar) */
+.sidebar .sidebar-btn.sidebar-update-btn, .sidebar .sidebar-btn.sidebar-update-btn:hover {
+    -fx-background-color: linear-gradient(to bottom, #2fbf5b, #0b6b2c); -fx-text-fill: #ffffff;
+}
+.sidebar .sidebar-btn.sidebar-update-btn .sidebar-icon { -fx-stroke: #ffffff; }
 .progress-bar.sidebar-update-progress > .track { -fx-background-color: rgba(0,0,0,0.10); }
 .progress-bar.sidebar-update-progress > .bar { -fx-background-color: #d4af37; }
 .sidebar-scroll > .scroll-bar:vertical > .thumb { -fx-background-color: #9cc4c0; }
@@ -704,6 +707,8 @@
 .dialog-pane.notes-dialog > .button-bar .button:default:hover { -fx-background-color: #16696a; -fx-text-fill: #ffffff; }
 
 /* ===== Login screen: Mac sizes (main.css holds the sizes shared by the other themes; same selectors, this file wins) ===== */
+.dialog-pane .login-field.text-field, .dialog-pane .login-field.password-field,
+.root .summary-card .login-field.text-field,
 .root .login-card .login-field.text-field, .root .login-card .login-field.password-field {
     -fx-font-size: 13px;
     -fx-min-height: 28; -fx-pref-height: 28;
@@ -711,16 +716,14 @@
     -fx-background-radius: 6; -fx-border-radius: 6;
     -fx-border-color: #cdd7d3;
 }
+.dialog-pane .login-field.text-field:focused, .dialog-pane .login-field.password-field:focused,
+.root .summary-card .login-field.text-field:focused,
 .root .login-card .login-field.text-field:focused, .root .login-card .login-field.password-field:focused { -fx-border-color: #1b7f80; }
 .root .login-card .button.login-btn {
     -fx-font-size: 13px; -fx-font-weight: normal;
     -fx-min-height: 30; -fx-pref-height: 30;
 }
 .root .login-card .menu-button.login-theme-btn { -fx-background-radius: 6; -fx-border-radius: 6; }
-/* update banner in Teal Mist instead of the yellow warning colours */
-.update-banner { -fx-background-color: #d9f2ec; -fx-border-color: #6cc3b0; }
-.update-banner .label { -fx-text-fill: #17575f; }
-
 /* every other button also changes colour on hover */
 .dialog-pane > .button-bar .button:hover { -fx-background-color: #1b7f80; -fx-text-fill: #ffffff; -fx-border-color: #16696a; }
 .dialog-pane > .button-bar .button:default:hover,
@@ -1022,7 +1025,6 @@
 .root .login-card.mac-auth { -fx-padding: 20 28 20 28; -fx-spacing: 10; }
 .root .login-card .label.login-label { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #4b5f62; -fx-min-width: -1; -fx-pref-width: -1; }
 .root .login-card.mac-auth .app-title.login-title { -fx-text-fill: #17575f; }
-.root .login-card.mac-auth .update-banner { -fx-padding: 2 6 2 6; }
 .root .auth-form.mac-auth .label { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #4b5f62; }
 .root .auth-form.mac-auth .label.calc-error-label { -fx-text-fill: -c-negative; }
 .root .auth-form.mac-auth .button { -fx-min-height: 30; -fx-pref-height: 30; }
@@ -1039,6 +1041,19 @@
 .root .mac-auth .float-box > .label.float-label { -fx-font-size: 13px; -fx-font-weight: normal; -fx-text-fill: #6a7a73; -fx-padding: 0 4 0 4; }
 .root .mac-auth .float-box > .label.float-label.floated { -fx-font-size: 11px; -fx-background-color: #f0f8f7; }
 .root .mac-auth .float-box > .label.float-label.floated:active { -fx-text-fill: #1b7f80; }
+/* the same floating field on a white card or popup (MacAuth.floatInPlace) */
+.float-box.on-white > .text-input.text-input {
+    -fx-min-height: 28; -fx-pref-height: 28; -fx-font-size: 13px;
+    -fx-padding: 0 9 0 9;
+    -fx-background-color: #ffffff; -fx-background-insets: 0; -fx-background-radius: 6;
+    -fx-border-color: #9fb3ae; -fx-border-width: 1; -fx-border-radius: 6;
+    -fx-effect: null;
+}
+.float-box.on-white > .text-input.text-input:hover { -fx-border-color: #3d5558; }
+.float-box.on-white > .text-input.text-input:focused { -fx-border-color: #1b7f80; -fx-border-width: 2; }
+.float-box.on-white > .label.float-label { -fx-font-size: 13px; -fx-font-weight: normal; -fx-text-fill: #6a7a73; -fx-padding: 0 4 0 4; }
+.float-box.on-white > .label.float-label.floated { -fx-font-size: 11px; -fx-background-color: #ffffff; }
+.float-box.on-white > .label.float-label.floated:active { -fx-text-fill: #1b7f80; }
 
 /* ===== Popups (util/DialogChrome): a sheet with round corners and a clear edge ===== */
 .root.dialog-pane.app-window {
