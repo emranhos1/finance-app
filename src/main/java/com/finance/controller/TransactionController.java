@@ -218,6 +218,7 @@ public class TransactionController {
 
     @FXML
     public void initialize() {
+        com.finance.util.AmountInput.limit(amountField);
         setupAccountComboBox();
         setupCategoryComboBox();
         setupTransactionTable();

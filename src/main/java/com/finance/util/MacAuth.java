@@ -33,7 +33,7 @@ public final class MacAuth {
 
     private MacAuth() {}
 
-    public static void login(VBox card, VBox banner) {
+    public static void login(VBox card) {
         card.getStyleClass().add("mac-auth");
         startUnfocused(card);
         for (Node row : new ArrayList<>(card.getChildren())) {
@@ -44,7 +44,6 @@ public final class MacAuth {
             floatLabels(column);
             card.getChildren().set(card.getChildren().indexOf(row), column);
         }
-        ((HBox) banner.getChildren().get(0)).setSpacing(8); // text, link, button: must fit beside the theme button
     }
 
     public static void register(VBox form) {
@@ -94,6 +93,18 @@ public final class MacAuth {
         }
     }
 
+    /** Gives one field already on a white card or popup the Login screen's floating label; its prompt is the label. */
+    public static void floatInPlace(TextInputControl field) {
+        Pane parent = (Pane) field.getParent();
+        int at = parent.getChildren().indexOf(field);
+        Label label = new Label(field.getPromptText());
+        parent.getChildren().remove(at);
+        StackPane box = floating(label, field);
+        box.getStyleClass().add("on-white");
+        HBox.setHgrow(box, HBox.getHgrow(field));
+        parent.getChildren().add(at, box);
+    }
+
     private static StackPane floating(Label label, TextInputControl field) {
         field.setPromptText("");
         field.setMaxWidth(Double.MAX_VALUE);
@@ -120,6 +131,12 @@ public final class MacAuth {
             update.run();
         });
         field.textProperty().addListener((o, a, b) -> update.run());
+        // a popup may focus the field before it is laid out (height 0): place the label again once the height is known
+        field.heightProperty().addListener((o, a, height) -> {
+            if (!label.getStyleClass().contains("floated")) return;
+            slide.stop();
+            label.setTranslateY(-height.doubleValue() / 2);
+        });
         return box;
     }
 
