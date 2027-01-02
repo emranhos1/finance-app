@@ -12,7 +12,7 @@ import java.util.function.DoubleConsumer;
 import java.util.prefs.Preferences;
 
 /**
- * The update steps shared by the Login banner and the Dashboard sidebar item: choose the download folder, download the
+ * The update steps shared by the Login screen and the Dashboard sidebar item: choose the download folder, download the
  * installer with progress, start its wizard and close the app. MySQL data is not touched.
  * With the dev switch (-Ddfms.fakeUpdate) the download is only simulated and the installer is not started.
  */
@@ -31,7 +31,7 @@ public final class UpdateFlow {
         if (release == null) return;
 
         // the same place the Login screen always saved the folder in (the package of LoginController), so the folder the
-        // owner chose before is found again, on the Login banner and in the sidebar
+        // owner chose before is found again, on the Login screen and in the sidebar
         Preferences prefs = Preferences.userRoot().node("com/finance/controller");
         DirectoryChooser chooser = new DirectoryChooser();
         chooser.setTitle("Where should the update " + release.getVersion() + " be downloaded?");

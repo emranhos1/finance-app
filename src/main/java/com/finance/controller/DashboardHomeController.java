@@ -969,6 +969,7 @@ public class DashboardHomeController {
 
     private void handleEditMonthlyIncome(YearMonth ym, BigDecimal currentAmount, Long userId) {
         TextInputDialog dialog = new com.finance.util.AppTextInputDialog(currentAmount.setScale(2, RoundingMode.HALF_UP).toPlainString());
+        com.finance.util.AmountInput.limit(dialog.getEditor());
         dialog.setTitle("Save month's actual income");
         dialog.setHeaderText(null);
         dialog.setContentText(ym.format(FULL_MONTH_FMT) + " — total income (৳):");
@@ -1011,6 +1012,7 @@ public class DashboardHomeController {
 
     private void handleEditMonthlyExpense(YearMonth ym, String typeName, BigDecimal currentAmount, Long userId) {
         TextInputDialog dialog = new com.finance.util.AppTextInputDialog(currentAmount.setScale(2, RoundingMode.HALF_UP).toPlainString());
+        com.finance.util.AmountInput.limit(dialog.getEditor());
         dialog.setTitle("Save month's actual expense");
         dialog.setHeaderText(null);
         dialog.setContentText(ym.format(FULL_MONTH_FMT) + " — " + typeName + " expense (৳):");

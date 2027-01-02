@@ -40,6 +40,10 @@ public class User {
     @Column(name = "security_answer_hash", length = 255)
     private String securityAnswerHash;
 
+    /** The answer encrypted with the account's password (util/AnswerVault); null when saved without it. */
+    @Column(name = "security_answer_enc", length = 2000)
+    private String securityAnswerEnc;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

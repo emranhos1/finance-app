@@ -89,28 +89,6 @@
 .progress-bar.sidebar-update-progress > .track { -fx-background-color: rgba(255, 255, 255, 0.18); -fx-background-insets: 0; -fx-background-radius: 3; }
 .progress-bar.sidebar-update-progress > .bar { -fx-background-color: #F2C94C; -fx-background-insets: 0; -fx-background-radius: 3; -fx-padding: 3; }
 
-/* update banner on the Login screen, same variables */
-.update-banner {
-    -fx-background-color: -c-warn-bg;
-    -fx-border-color: -c-warn-border;
-    -fx-border-radius: 6;
-    -fx-background-radius: 6;
-    -fx-padding: 5 8 5 8;
-}
-/* one-line banner: smaller text, link and button (3 classes on the button so it beats the theme's ".button.btn-primary") */
-.update-banner .label {
-    -fx-text-fill: -c-warn-text;
-    -fx-font-size: 11px;
-    -fx-font-weight: bold;
-}
-.update-banner .hyperlink { -fx-font-size: 11px; -fx-padding: 0; }
-.update-banner .button.btn-primary {
-    -fx-min-height: 24;
-    -fx-pref-height: 24;
-    -fx-font-size: 11px;
-    -fx-padding: 0 10 0 10;
-}
-
 /* sidebar */
 .sidebar {
     -fx-background-color: -c-sidebar;
@@ -827,6 +805,8 @@
     -fx-font-weight: normal;
     -fx-min-width: 72; -fx-pref-width: 72;
 }
+.dialog-pane .login-field.text-field, .dialog-pane .login-field.password-field,
+.root .summary-card .login-field.text-field,
 .root .login-card .login-field.text-field, .root .login-card .login-field.password-field {
     -fx-font-size: 14px;
     -fx-min-height: 40; -fx-pref-height: 40;
@@ -846,7 +826,19 @@
 .root .login-card .label.version-label {
     -fx-font-size: 12px;
 }
+/* the blinking "Update now" beside the version */
+.root .login-card .button.login-update-btn {
+    -fx-min-height: 24; -fx-pref-height: 24;
+    -fx-padding: 0 10 0 10;
+    -fx-font-size: 12px;
+}
+.root .login-card .button.login-update-btn {
+    -fx-background-color: linear-gradient(to bottom, #2fbf5b, #0b6b2c); -fx-text-fill: #ffffff;
+    -fx-border-color: transparent; -fx-font-weight: bold;
+}
+.root .login-card .button.login-update-btn:blink { -fx-background-color: linear-gradient(to bottom, #ff5252, #a3001b); -fx-text-fill: #ffffff; }
 /* same box shape for the Login fields in every theme (only the colours come from the theme) */
+.dialog-pane .login-field.text-field, .dialog-pane .login-field.password-field,
 .root .login-card .login-field.text-field, .root .login-card .login-field.password-field {
     -fx-background-color: -c-surface;
     -fx-background-insets: 0;
@@ -857,6 +849,8 @@
     -fx-text-fill: -c-text;
     -fx-prompt-text-fill: -c-faint;
 }
+.dialog-pane .login-field.text-field:focused, .dialog-pane .login-field.password-field:focused,
+.root .summary-card .login-field.text-field:focused,
 .root .login-card .login-field.text-field:focused, .root .login-card .login-field.password-field:focused {
     -fx-border-color: -c-primary;
 }
