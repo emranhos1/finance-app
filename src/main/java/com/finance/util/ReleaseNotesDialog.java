@@ -44,6 +44,7 @@ public final class ReleaseNotesDialog {
             banglaBtn.setToggleGroup(group);
             englishBtn.getStyleClass().add("notes-lang");
             banglaBtn.getStyleClass().add("notes-lang");
+            BanglaFont.apply(banglaBtn); // the button is bold, which shows Bangla as empty boxes
             // the node the Login screen always used, so the language chosen before is kept
             Preferences prefs = Preferences.userRoot().node("com/finance/controller");
             group.selectedToggleProperty().addListener((obs, old, selected) -> {
