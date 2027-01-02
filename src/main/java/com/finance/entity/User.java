@@ -40,7 +40,14 @@ public class User {
     @Column(name = "security_answer_hash", length = 255)
     private String securityAnswerHash;
 
-    /** The answer encrypted with the account's password (util/AnswerVault); null when saved without it. */
+    /** Key pair for the viewable answer (util/AnswerVault); the private key is locked with the account's password. */
+    @Column(name = "security_key_public", length = 600)
+    private String securityKeyPublic;
+
+    @Column(name = "security_key_private", length = 3000)
+    private String securityKeyPrivate;
+
+    /** The answer in a form only the account's password can open (util/AnswerVault); null when there is none. */
     @Column(name = "security_answer_enc", length = 2000)
     private String securityAnswerEnc;
 

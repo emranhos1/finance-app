@@ -107,7 +107,7 @@ public final class SecurityAnswerDialog {
             content.getChildren().setAll(
                     infoLine("Question: " + userService.getSecurityQuestion(username)),
                     infoLine(saved != null ? "Answer: " + saved
-                            : "This answer cannot be shown. The user must save it once from the own account."));
+                            : "This answer was saved in a way that cannot be shown. Set it again, then click the eye."));
             content.getScene().getWindow().sizeToScene();
         });
 
